@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Changed
+- [#117] Update k8s-backup-lib to v1.13.0, k8s-component-lib to v1.15.0, ces-control-api, k8s libs, makefiles and Go to 1.27.5
 
 ## [v1.13.0] - 2026-09-21
 ### Added

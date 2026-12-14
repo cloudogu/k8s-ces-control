@@ -1,7 +1,7 @@
 package main
 
 import (
-	backupClientV1 "github.com/cloudogu/k8s-backup-lib/api/ecosystem"
+	backupClientV1 "github.com/cloudogu/k8s-backup-lib/client/typed/api/v1"
 	"github.com/cloudogu/k8s-ces-control/packages/doguAdministration"
 	componentClientV1 "github.com/cloudogu/k8s-component-lib/client"
 	debugClientV1 "github.com/cloudogu/k8s-debug-mode-cr-lib/pkg/client/v1"

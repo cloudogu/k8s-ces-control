@@ -22,8 +22,6 @@ import (
 	v1beta12 "k8s.io/client-go/kubernetes/typed/authorization/v1beta1"
 	v13 "k8s.io/client-go/kubernetes/typed/autoscaling/v1"
 	"k8s.io/client-go/kubernetes/typed/autoscaling/v2"
-	"k8s.io/client-go/kubernetes/typed/autoscaling/v2beta1"
-	"k8s.io/client-go/kubernetes/typed/autoscaling/v2beta2"
 	v14 "k8s.io/client-go/kubernetes/typed/batch/v1"
 	v1beta13 "k8s.io/client-go/kubernetes/typed/batch/v1beta1"
 	v15 "k8s.io/client-go/kubernetes/typed/certificates/v1"
@@ -42,26 +40,28 @@ import (
 	v1beta19 "k8s.io/client-go/kubernetes/typed/flowcontrol/v1beta1"
 	v1beta20 "k8s.io/client-go/kubernetes/typed/flowcontrol/v1beta2"
 	"k8s.io/client-go/kubernetes/typed/flowcontrol/v1beta3"
+	v1alpha13 "k8s.io/client-go/kubernetes/typed/lifecycle/v1alpha1"
 	v111 "k8s.io/client-go/kubernetes/typed/networking/v1"
 	v1beta110 "k8s.io/client-go/kubernetes/typed/networking/v1beta1"
 	v112 "k8s.io/client-go/kubernetes/typed/node/v1"
-	v1alpha13 "k8s.io/client-go/kubernetes/typed/node/v1alpha1"
+	v1alpha14 "k8s.io/client-go/kubernetes/typed/node/v1alpha1"
 	v1beta111 "k8s.io/client-go/kubernetes/typed/node/v1beta1"
 	v113 "k8s.io/client-go/kubernetes/typed/policy/v1"
 	v1beta112 "k8s.io/client-go/kubernetes/typed/policy/v1beta1"
 	v114 "k8s.io/client-go/kubernetes/typed/rbac/v1"
-	v1alpha14 "k8s.io/client-go/kubernetes/typed/rbac/v1alpha1"
+	v1alpha15 "k8s.io/client-go/kubernetes/typed/rbac/v1alpha1"
 	v1beta113 "k8s.io/client-go/kubernetes/typed/rbac/v1beta1"
 	v115 "k8s.io/client-go/kubernetes/typed/resource/v1"
 	"k8s.io/client-go/kubernetes/typed/resource/v1alpha3"
 	v1beta114 "k8s.io/client-go/kubernetes/typed/resource/v1beta1"
 	v1beta21 "k8s.io/client-go/kubernetes/typed/resource/v1beta2"
 	v116 "k8s.io/client-go/kubernetes/typed/scheduling/v1"
-	v1alpha15 "k8s.io/client-go/kubernetes/typed/scheduling/v1alpha1"
+	v1alpha30 "k8s.io/client-go/kubernetes/typed/scheduling/v1alpha3"
 	v1beta115 "k8s.io/client-go/kubernetes/typed/scheduling/v1beta1"
 	v117 "k8s.io/client-go/kubernetes/typed/storage/v1"
 	v1alpha16 "k8s.io/client-go/kubernetes/typed/storage/v1alpha1"
 	v1beta116 "k8s.io/client-go/kubernetes/typed/storage/v1beta1"
+	v118 "k8s.io/client-go/kubernetes/typed/storagemigration/v1"
 	v1beta117 "k8s.io/client-go/kubernetes/typed/storagemigration/v1beta1"
 )
 
@@ -699,98 +699,6 @@ func (_c *mockClusterClientSet_AutoscalingV2_Call) RunAndReturn(run func() v2.Au
 	return _c
 }
 
-// AutoscalingV2beta1 provides a mock function for the type mockClusterClientSet
-func (_mock *mockClusterClientSet) AutoscalingV2beta1() v2beta1.AutoscalingV2beta1Interface {
-	ret := _mock.Called()
-
-	if len(ret) == 0 {
-		panic("no return value specified for AutoscalingV2beta1")
-	}
-
-	var r0 v2beta1.AutoscalingV2beta1Interface
-	if returnFunc, ok := ret.Get(0).(func() v2beta1.AutoscalingV2beta1Interface); ok {
-		r0 = returnFunc()
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(v2beta1.AutoscalingV2beta1Interface)
-		}
-	}
-	return r0
-}
-
-// mockClusterClientSet_AutoscalingV2beta1_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'AutoscalingV2beta1'
-type mockClusterClientSet_AutoscalingV2beta1_Call struct {
-	*mock.Call
-}
-
-// AutoscalingV2beta1 is a helper method to define mock.On call
-func (_e *mockClusterClientSet_Expecter) AutoscalingV2beta1() *mockClusterClientSet_AutoscalingV2beta1_Call {
-	return &mockClusterClientSet_AutoscalingV2beta1_Call{Call: _e.mock.On("AutoscalingV2beta1")}
-}
-
-func (_c *mockClusterClientSet_AutoscalingV2beta1_Call) Run(run func()) *mockClusterClientSet_AutoscalingV2beta1_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		run()
-	})
-	return _c
-}
-
-func (_c *mockClusterClientSet_AutoscalingV2beta1_Call) Return(autoscalingV2beta1Interface v2beta1.AutoscalingV2beta1Interface) *mockClusterClientSet_AutoscalingV2beta1_Call {
-	_c.Call.Return(autoscalingV2beta1Interface)
-	return _c
-}
-
-func (_c *mockClusterClientSet_AutoscalingV2beta1_Call) RunAndReturn(run func() v2beta1.AutoscalingV2beta1Interface) *mockClusterClientSet_AutoscalingV2beta1_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// AutoscalingV2beta2 provides a mock function for the type mockClusterClientSet
-func (_mock *mockClusterClientSet) AutoscalingV2beta2() v2beta2.AutoscalingV2beta2Interface {
-	ret := _mock.Called()
-
-	if len(ret) == 0 {
-		panic("no return value specified for AutoscalingV2beta2")
-	}
-
-	var r0 v2beta2.AutoscalingV2beta2Interface
-	if returnFunc, ok := ret.Get(0).(func() v2beta2.AutoscalingV2beta2Interface); ok {
-		r0 = returnFunc()
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(v2beta2.AutoscalingV2beta2Interface)
-		}
-	}
-	return r0
-}
-
-// mockClusterClientSet_AutoscalingV2beta2_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'AutoscalingV2beta2'
-type mockClusterClientSet_AutoscalingV2beta2_Call struct {
-	*mock.Call
-}
-
-// AutoscalingV2beta2 is a helper method to define mock.On call
-func (_e *mockClusterClientSet_Expecter) AutoscalingV2beta2() *mockClusterClientSet_AutoscalingV2beta2_Call {
-	return &mockClusterClientSet_AutoscalingV2beta2_Call{Call: _e.mock.On("AutoscalingV2beta2")}
-}
-
-func (_c *mockClusterClientSet_AutoscalingV2beta2_Call) Run(run func()) *mockClusterClientSet_AutoscalingV2beta2_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		run()
-	})
-	return _c
-}
-
-func (_c *mockClusterClientSet_AutoscalingV2beta2_Call) Return(autoscalingV2beta2Interface v2beta2.AutoscalingV2beta2Interface) *mockClusterClientSet_AutoscalingV2beta2_Call {
-	_c.Call.Return(autoscalingV2beta2Interface)
-	return _c
-}
-
-func (_c *mockClusterClientSet_AutoscalingV2beta2_Call) RunAndReturn(run func() v2beta2.AutoscalingV2beta2Interface) *mockClusterClientSet_AutoscalingV2beta2_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
 // BatchV1 provides a mock function for the type mockClusterClientSet
 func (_mock *mockClusterClientSet) BatchV1() v14.BatchV1Interface {
 	ret := _mock.Called()
@@ -1206,19 +1114,19 @@ func (_c *mockClusterClientSet_CoreV1_Call) RunAndReturn(run func() v17.CoreV1In
 }
 
 // Discovery provides a mock function for the type mockClusterClientSet
-func (_mock *mockClusterClientSet) Discovery() discovery.DiscoveryInterface {
+func (_mock *mockClusterClientSet) Discovery() discovery.DiscoveryInterfaces {
 	ret := _mock.Called()
 
 	if len(ret) == 0 {
 		panic("no return value specified for Discovery")
 	}
 
-	var r0 discovery.DiscoveryInterface
-	if returnFunc, ok := ret.Get(0).(func() discovery.DiscoveryInterface); ok {
+	var r0 discovery.DiscoveryInterfaces
+	if returnFunc, ok := ret.Get(0).(func() discovery.DiscoveryInterfaces); ok {
 		r0 = returnFunc()
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(discovery.DiscoveryInterface)
+			r0 = ret.Get(0).(discovery.DiscoveryInterfaces)
 		}
 	}
 	return r0
@@ -1241,12 +1149,12 @@ func (_c *mockClusterClientSet_Discovery_Call) Run(run func()) *mockClusterClien
 	return _c
 }
 
-func (_c *mockClusterClientSet_Discovery_Call) Return(discoveryInterface discovery.DiscoveryInterface) *mockClusterClientSet_Discovery_Call {
-	_c.Call.Return(discoveryInterface)
+func (_c *mockClusterClientSet_Discovery_Call) Return(discoveryInterfaces discovery.DiscoveryInterfaces) *mockClusterClientSet_Discovery_Call {
+	_c.Call.Return(discoveryInterfaces)
 	return _c
 }
 
-func (_c *mockClusterClientSet_Discovery_Call) RunAndReturn(run func() discovery.DiscoveryInterface) *mockClusterClientSet_Discovery_Call {
+func (_c *mockClusterClientSet_Discovery_Call) RunAndReturn(run func() discovery.DiscoveryInterfaces) *mockClusterClientSet_Discovery_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1817,6 +1725,52 @@ func (_c *mockClusterClientSet_InternalV1alpha1_Call) RunAndReturn(run func() v1
 	return _c
 }
 
+// LifecycleV1alpha1 provides a mock function for the type mockClusterClientSet
+func (_mock *mockClusterClientSet) LifecycleV1alpha1() v1alpha13.LifecycleV1alpha1Interface {
+	ret := _mock.Called()
+
+	if len(ret) == 0 {
+		panic("no return value specified for LifecycleV1alpha1")
+	}
+
+	var r0 v1alpha13.LifecycleV1alpha1Interface
+	if returnFunc, ok := ret.Get(0).(func() v1alpha13.LifecycleV1alpha1Interface); ok {
+		r0 = returnFunc()
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(v1alpha13.LifecycleV1alpha1Interface)
+		}
+	}
+	return r0
+}
+
+// mockClusterClientSet_LifecycleV1alpha1_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'LifecycleV1alpha1'
+type mockClusterClientSet_LifecycleV1alpha1_Call struct {
+	*mock.Call
+}
+
+// LifecycleV1alpha1 is a helper method to define mock.On call
+func (_e *mockClusterClientSet_Expecter) LifecycleV1alpha1() *mockClusterClientSet_LifecycleV1alpha1_Call {
+	return &mockClusterClientSet_LifecycleV1alpha1_Call{Call: _e.mock.On("LifecycleV1alpha1")}
+}
+
+func (_c *mockClusterClientSet_LifecycleV1alpha1_Call) Run(run func()) *mockClusterClientSet_LifecycleV1alpha1_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run()
+	})
+	return _c
+}
+
+func (_c *mockClusterClientSet_LifecycleV1alpha1_Call) Return(lifecycleV1alpha1Interface v1alpha13.LifecycleV1alpha1Interface) *mockClusterClientSet_LifecycleV1alpha1_Call {
+	_c.Call.Return(lifecycleV1alpha1Interface)
+	return _c
+}
+
+func (_c *mockClusterClientSet_LifecycleV1alpha1_Call) RunAndReturn(run func() v1alpha13.LifecycleV1alpha1Interface) *mockClusterClientSet_LifecycleV1alpha1_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // NetworkingV1 provides a mock function for the type mockClusterClientSet
 func (_mock *mockClusterClientSet) NetworkingV1() v111.NetworkingV1Interface {
 	ret := _mock.Called()
@@ -1956,19 +1910,19 @@ func (_c *mockClusterClientSet_NodeV1_Call) RunAndReturn(run func() v112.NodeV1I
 }
 
 // NodeV1alpha1 provides a mock function for the type mockClusterClientSet
-func (_mock *mockClusterClientSet) NodeV1alpha1() v1alpha13.NodeV1alpha1Interface {
+func (_mock *mockClusterClientSet) NodeV1alpha1() v1alpha14.NodeV1alpha1Interface {
 	ret := _mock.Called()
 
 	if len(ret) == 0 {
 		panic("no return value specified for NodeV1alpha1")
 	}
 
-	var r0 v1alpha13.NodeV1alpha1Interface
-	if returnFunc, ok := ret.Get(0).(func() v1alpha13.NodeV1alpha1Interface); ok {
+	var r0 v1alpha14.NodeV1alpha1Interface
+	if returnFunc, ok := ret.Get(0).(func() v1alpha14.NodeV1alpha1Interface); ok {
 		r0 = returnFunc()
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(v1alpha13.NodeV1alpha1Interface)
+			r0 = ret.Get(0).(v1alpha14.NodeV1alpha1Interface)
 		}
 	}
 	return r0
@@ -1991,12 +1945,12 @@ func (_c *mockClusterClientSet_NodeV1alpha1_Call) Run(run func()) *mockClusterCl
 	return _c
 }
 
-func (_c *mockClusterClientSet_NodeV1alpha1_Call) Return(nodeV1alpha1Interface v1alpha13.NodeV1alpha1Interface) *mockClusterClientSet_NodeV1alpha1_Call {
+func (_c *mockClusterClientSet_NodeV1alpha1_Call) Return(nodeV1alpha1Interface v1alpha14.NodeV1alpha1Interface) *mockClusterClientSet_NodeV1alpha1_Call {
 	_c.Call.Return(nodeV1alpha1Interface)
 	return _c
 }
 
-func (_c *mockClusterClientSet_NodeV1alpha1_Call) RunAndReturn(run func() v1alpha13.NodeV1alpha1Interface) *mockClusterClientSet_NodeV1alpha1_Call {
+func (_c *mockClusterClientSet_NodeV1alpha1_Call) RunAndReturn(run func() v1alpha14.NodeV1alpha1Interface) *mockClusterClientSet_NodeV1alpha1_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -2186,19 +2140,19 @@ func (_c *mockClusterClientSet_RbacV1_Call) RunAndReturn(run func() v114.RbacV1I
 }
 
 // RbacV1alpha1 provides a mock function for the type mockClusterClientSet
-func (_mock *mockClusterClientSet) RbacV1alpha1() v1alpha14.RbacV1alpha1Interface {
+func (_mock *mockClusterClientSet) RbacV1alpha1() v1alpha15.RbacV1alpha1Interface {
 	ret := _mock.Called()
 
 	if len(ret) == 0 {
 		panic("no return value specified for RbacV1alpha1")
 	}
 
-	var r0 v1alpha14.RbacV1alpha1Interface
-	if returnFunc, ok := ret.Get(0).(func() v1alpha14.RbacV1alpha1Interface); ok {
+	var r0 v1alpha15.RbacV1alpha1Interface
+	if returnFunc, ok := ret.Get(0).(func() v1alpha15.RbacV1alpha1Interface); ok {
 		r0 = returnFunc()
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(v1alpha14.RbacV1alpha1Interface)
+			r0 = ret.Get(0).(v1alpha15.RbacV1alpha1Interface)
 		}
 	}
 	return r0
@@ -2221,12 +2175,12 @@ func (_c *mockClusterClientSet_RbacV1alpha1_Call) Run(run func()) *mockClusterCl
 	return _c
 }
 
-func (_c *mockClusterClientSet_RbacV1alpha1_Call) Return(rbacV1alpha1Interface v1alpha14.RbacV1alpha1Interface) *mockClusterClientSet_RbacV1alpha1_Call {
+func (_c *mockClusterClientSet_RbacV1alpha1_Call) Return(rbacV1alpha1Interface v1alpha15.RbacV1alpha1Interface) *mockClusterClientSet_RbacV1alpha1_Call {
 	_c.Call.Return(rbacV1alpha1Interface)
 	return _c
 }
 
-func (_c *mockClusterClientSet_RbacV1alpha1_Call) RunAndReturn(run func() v1alpha14.RbacV1alpha1Interface) *mockClusterClientSet_RbacV1alpha1_Call {
+func (_c *mockClusterClientSet_RbacV1alpha1_Call) RunAndReturn(run func() v1alpha15.RbacV1alpha1Interface) *mockClusterClientSet_RbacV1alpha1_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -2507,48 +2461,48 @@ func (_c *mockClusterClientSet_SchedulingV1_Call) RunAndReturn(run func() v116.S
 	return _c
 }
 
-// SchedulingV1alpha1 provides a mock function for the type mockClusterClientSet
-func (_mock *mockClusterClientSet) SchedulingV1alpha1() v1alpha15.SchedulingV1alpha1Interface {
+// SchedulingV1alpha3 provides a mock function for the type mockClusterClientSet
+func (_mock *mockClusterClientSet) SchedulingV1alpha3() v1alpha30.SchedulingV1alpha3Interface {
 	ret := _mock.Called()
 
 	if len(ret) == 0 {
-		panic("no return value specified for SchedulingV1alpha1")
+		panic("no return value specified for SchedulingV1alpha3")
 	}
 
-	var r0 v1alpha15.SchedulingV1alpha1Interface
-	if returnFunc, ok := ret.Get(0).(func() v1alpha15.SchedulingV1alpha1Interface); ok {
+	var r0 v1alpha30.SchedulingV1alpha3Interface
+	if returnFunc, ok := ret.Get(0).(func() v1alpha30.SchedulingV1alpha3Interface); ok {
 		r0 = returnFunc()
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(v1alpha15.SchedulingV1alpha1Interface)
+			r0 = ret.Get(0).(v1alpha30.SchedulingV1alpha3Interface)
 		}
 	}
 	return r0
 }
 
-// mockClusterClientSet_SchedulingV1alpha1_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SchedulingV1alpha1'
-type mockClusterClientSet_SchedulingV1alpha1_Call struct {
+// mockClusterClientSet_SchedulingV1alpha3_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SchedulingV1alpha3'
+type mockClusterClientSet_SchedulingV1alpha3_Call struct {
 	*mock.Call
 }
 
-// SchedulingV1alpha1 is a helper method to define mock.On call
-func (_e *mockClusterClientSet_Expecter) SchedulingV1alpha1() *mockClusterClientSet_SchedulingV1alpha1_Call {
-	return &mockClusterClientSet_SchedulingV1alpha1_Call{Call: _e.mock.On("SchedulingV1alpha1")}
+// SchedulingV1alpha3 is a helper method to define mock.On call
+func (_e *mockClusterClientSet_Expecter) SchedulingV1alpha3() *mockClusterClientSet_SchedulingV1alpha3_Call {
+	return &mockClusterClientSet_SchedulingV1alpha3_Call{Call: _e.mock.On("SchedulingV1alpha3")}
 }
 
-func (_c *mockClusterClientSet_SchedulingV1alpha1_Call) Run(run func()) *mockClusterClientSet_SchedulingV1alpha1_Call {
+func (_c *mockClusterClientSet_SchedulingV1alpha3_Call) Run(run func()) *mockClusterClientSet_SchedulingV1alpha3_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		run()
 	})
 	return _c
 }
 
-func (_c *mockClusterClientSet_SchedulingV1alpha1_Call) Return(schedulingV1alpha1Interface v1alpha15.SchedulingV1alpha1Interface) *mockClusterClientSet_SchedulingV1alpha1_Call {
-	_c.Call.Return(schedulingV1alpha1Interface)
+func (_c *mockClusterClientSet_SchedulingV1alpha3_Call) Return(schedulingV1alpha3Interface v1alpha30.SchedulingV1alpha3Interface) *mockClusterClientSet_SchedulingV1alpha3_Call {
+	_c.Call.Return(schedulingV1alpha3Interface)
 	return _c
 }
 
-func (_c *mockClusterClientSet_SchedulingV1alpha1_Call) RunAndReturn(run func() v1alpha15.SchedulingV1alpha1Interface) *mockClusterClientSet_SchedulingV1alpha1_Call {
+func (_c *mockClusterClientSet_SchedulingV1alpha3_Call) RunAndReturn(run func() v1alpha30.SchedulingV1alpha3Interface) *mockClusterClientSet_SchedulingV1alpha3_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -2733,6 +2687,52 @@ func (_c *mockClusterClientSet_StorageV1beta1_Call) Return(storageV1beta1Interfa
 }
 
 func (_c *mockClusterClientSet_StorageV1beta1_Call) RunAndReturn(run func() v1beta116.StorageV1beta1Interface) *mockClusterClientSet_StorageV1beta1_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// StoragemigrationV1 provides a mock function for the type mockClusterClientSet
+func (_mock *mockClusterClientSet) StoragemigrationV1() v118.StoragemigrationV1Interface {
+	ret := _mock.Called()
+
+	if len(ret) == 0 {
+		panic("no return value specified for StoragemigrationV1")
+	}
+
+	var r0 v118.StoragemigrationV1Interface
+	if returnFunc, ok := ret.Get(0).(func() v118.StoragemigrationV1Interface); ok {
+		r0 = returnFunc()
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(v118.StoragemigrationV1Interface)
+		}
+	}
+	return r0
+}
+
+// mockClusterClientSet_StoragemigrationV1_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'StoragemigrationV1'
+type mockClusterClientSet_StoragemigrationV1_Call struct {
+	*mock.Call
+}
+
+// StoragemigrationV1 is a helper method to define mock.On call
+func (_e *mockClusterClientSet_Expecter) StoragemigrationV1() *mockClusterClientSet_StoragemigrationV1_Call {
+	return &mockClusterClientSet_StoragemigrationV1_Call{Call: _e.mock.On("StoragemigrationV1")}
+}
+
+func (_c *mockClusterClientSet_StoragemigrationV1_Call) Run(run func()) *mockClusterClientSet_StoragemigrationV1_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run()
+	})
+	return _c
+}
+
+func (_c *mockClusterClientSet_StoragemigrationV1_Call) Return(storagemigrationV1Interface v118.StoragemigrationV1Interface) *mockClusterClientSet_StoragemigrationV1_Call {
+	_c.Call.Return(storagemigrationV1Interface)
+	return _c
+}
+
+func (_c *mockClusterClientSet_StoragemigrationV1_Call) RunAndReturn(run func() v118.StoragemigrationV1Interface) *mockClusterClientSet_StoragemigrationV1_Call {
 	_c.Call.Return(run)
 	return _c
 }

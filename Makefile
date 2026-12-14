@@ -1,7 +1,7 @@
 # Set these to the desired values
 ARTIFACT_ID=k8s-ces-control
 VERSION=1.13.0
-GOTAG=1.26.0
+GOTAG=1.27.5
 STAGE?=production
 LOG_LEVEL?=info
 

@@ -7,7 +7,8 @@ package backup
 import (
 	"context"
 
-	"github.com/cloudogu/k8s-backup-lib/api/v1"
+	v11 "github.com/cloudogu/k8s-backup-lib/api/v1"
+	"github.com/cloudogu/k8s-backup-lib/applyconfiguration/api/v1"
 	mock "github.com/stretchr/testify/mock"
 	v10 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
@@ -50,60 +51,60 @@ func (_m *mockBackupInterface) EXPECT() *mockBackupInterface_Expecter {
 	return &mockBackupInterface_Expecter{mock: &_m.Mock}
 }
 
-// AddFinalizer provides a mock function for the type mockBackupInterface
-func (_mock *mockBackupInterface) AddFinalizer(ctx context.Context, backup *v1.Backup, finalizer string) (*v1.Backup, error) {
-	ret := _mock.Called(ctx, backup, finalizer)
+// Apply provides a mock function for the type mockBackupInterface
+func (_mock *mockBackupInterface) Apply(ctx context.Context, backup *v1.BackupApplyConfiguration, opts v10.ApplyOptions) (*v11.Backup, error) {
+	ret := _mock.Called(ctx, backup, opts)
 
 	if len(ret) == 0 {
-		panic("no return value specified for AddFinalizer")
+		panic("no return value specified for Apply")
 	}
 
-	var r0 *v1.Backup
+	var r0 *v11.Backup
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *v1.Backup, string) (*v1.Backup, error)); ok {
-		return returnFunc(ctx, backup, finalizer)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *v1.BackupApplyConfiguration, v10.ApplyOptions) (*v11.Backup, error)); ok {
+		return returnFunc(ctx, backup, opts)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *v1.Backup, string) *v1.Backup); ok {
-		r0 = returnFunc(ctx, backup, finalizer)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *v1.BackupApplyConfiguration, v10.ApplyOptions) *v11.Backup); ok {
+		r0 = returnFunc(ctx, backup, opts)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*v1.Backup)
+			r0 = ret.Get(0).(*v11.Backup)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *v1.Backup, string) error); ok {
-		r1 = returnFunc(ctx, backup, finalizer)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *v1.BackupApplyConfiguration, v10.ApplyOptions) error); ok {
+		r1 = returnFunc(ctx, backup, opts)
 	} else {
 		r1 = ret.Error(1)
 	}
 	return r0, r1
 }
 
-// mockBackupInterface_AddFinalizer_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'AddFinalizer'
-type mockBackupInterface_AddFinalizer_Call struct {
+// mockBackupInterface_Apply_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Apply'
+type mockBackupInterface_Apply_Call struct {
 	*mock.Call
 }
 
-// AddFinalizer is a helper method to define mock.On call
+// Apply is a helper method to define mock.On call
 //   - ctx context.Context
-//   - backup *v1.Backup
-//   - finalizer string
-func (_e *mockBackupInterface_Expecter) AddFinalizer(ctx any, backup any, finalizer any) *mockBackupInterface_AddFinalizer_Call {
-	return &mockBackupInterface_AddFinalizer_Call{Call: _e.mock.On("AddFinalizer", ctx, backup, finalizer)}
+//   - backup *v1.BackupApplyConfiguration
+//   - opts v10.ApplyOptions
+func (_e *mockBackupInterface_Expecter) Apply(ctx any, backup any, opts any) *mockBackupInterface_Apply_Call {
+	return &mockBackupInterface_Apply_Call{Call: _e.mock.On("Apply", ctx, backup, opts)}
 }
 
-func (_c *mockBackupInterface_AddFinalizer_Call) Run(run func(ctx context.Context, backup *v1.Backup, finalizer string)) *mockBackupInterface_AddFinalizer_Call {
+func (_c *mockBackupInterface_Apply_Call) Run(run func(ctx context.Context, backup *v1.BackupApplyConfiguration, opts v10.ApplyOptions)) *mockBackupInterface_Apply_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
 			arg0 = args[0].(context.Context)
 		}
-		var arg1 *v1.Backup
+		var arg1 *v1.BackupApplyConfiguration
 		if args[1] != nil {
-			arg1 = args[1].(*v1.Backup)
+			arg1 = args[1].(*v1.BackupApplyConfiguration)
 		}
-		var arg2 string
+		var arg2 v10.ApplyOptions
 		if args[2] != nil {
-			arg2 = args[2].(string)
+			arg2 = args[2].(v10.ApplyOptions)
 		}
 		run(
 			arg0,
@@ -114,105 +115,111 @@ func (_c *mockBackupInterface_AddFinalizer_Call) Run(run func(ctx context.Contex
 	return _c
 }
 
-func (_c *mockBackupInterface_AddFinalizer_Call) Return(backup1 *v1.Backup, err error) *mockBackupInterface_AddFinalizer_Call {
-	_c.Call.Return(backup1, err)
+func (_c *mockBackupInterface_Apply_Call) Return(result *v11.Backup, err error) *mockBackupInterface_Apply_Call {
+	_c.Call.Return(result, err)
 	return _c
 }
 
-func (_c *mockBackupInterface_AddFinalizer_Call) RunAndReturn(run func(ctx context.Context, backup *v1.Backup, finalizer string) (*v1.Backup, error)) *mockBackupInterface_AddFinalizer_Call {
+func (_c *mockBackupInterface_Apply_Call) RunAndReturn(run func(ctx context.Context, backup *v1.BackupApplyConfiguration, opts v10.ApplyOptions) (*v11.Backup, error)) *mockBackupInterface_Apply_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
-// AddLabels provides a mock function for the type mockBackupInterface
-func (_mock *mockBackupInterface) AddLabels(ctx context.Context, backup *v1.Backup) (*v1.Backup, error) {
-	ret := _mock.Called(ctx, backup)
+// ApplyStatus provides a mock function for the type mockBackupInterface
+func (_mock *mockBackupInterface) ApplyStatus(ctx context.Context, backup *v1.BackupApplyConfiguration, opts v10.ApplyOptions) (*v11.Backup, error) {
+	ret := _mock.Called(ctx, backup, opts)
 
 	if len(ret) == 0 {
-		panic("no return value specified for AddLabels")
+		panic("no return value specified for ApplyStatus")
 	}
 
-	var r0 *v1.Backup
+	var r0 *v11.Backup
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *v1.Backup) (*v1.Backup, error)); ok {
-		return returnFunc(ctx, backup)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *v1.BackupApplyConfiguration, v10.ApplyOptions) (*v11.Backup, error)); ok {
+		return returnFunc(ctx, backup, opts)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *v1.Backup) *v1.Backup); ok {
-		r0 = returnFunc(ctx, backup)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *v1.BackupApplyConfiguration, v10.ApplyOptions) *v11.Backup); ok {
+		r0 = returnFunc(ctx, backup, opts)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*v1.Backup)
+			r0 = ret.Get(0).(*v11.Backup)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *v1.Backup) error); ok {
-		r1 = returnFunc(ctx, backup)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *v1.BackupApplyConfiguration, v10.ApplyOptions) error); ok {
+		r1 = returnFunc(ctx, backup, opts)
 	} else {
 		r1 = ret.Error(1)
 	}
 	return r0, r1
 }
 
-// mockBackupInterface_AddLabels_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'AddLabels'
-type mockBackupInterface_AddLabels_Call struct {
+// mockBackupInterface_ApplyStatus_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ApplyStatus'
+type mockBackupInterface_ApplyStatus_Call struct {
 	*mock.Call
 }
 
-// AddLabels is a helper method to define mock.On call
+// ApplyStatus is a helper method to define mock.On call
 //   - ctx context.Context
-//   - backup *v1.Backup
-func (_e *mockBackupInterface_Expecter) AddLabels(ctx any, backup any) *mockBackupInterface_AddLabels_Call {
-	return &mockBackupInterface_AddLabels_Call{Call: _e.mock.On("AddLabels", ctx, backup)}
+//   - backup *v1.BackupApplyConfiguration
+//   - opts v10.ApplyOptions
+func (_e *mockBackupInterface_Expecter) ApplyStatus(ctx any, backup any, opts any) *mockBackupInterface_ApplyStatus_Call {
+	return &mockBackupInterface_ApplyStatus_Call{Call: _e.mock.On("ApplyStatus", ctx, backup, opts)}
 }
 
-func (_c *mockBackupInterface_AddLabels_Call) Run(run func(ctx context.Context, backup *v1.Backup)) *mockBackupInterface_AddLabels_Call {
+func (_c *mockBackupInterface_ApplyStatus_Call) Run(run func(ctx context.Context, backup *v1.BackupApplyConfiguration, opts v10.ApplyOptions)) *mockBackupInterface_ApplyStatus_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
 			arg0 = args[0].(context.Context)
 		}
-		var arg1 *v1.Backup
+		var arg1 *v1.BackupApplyConfiguration
 		if args[1] != nil {
-			arg1 = args[1].(*v1.Backup)
+			arg1 = args[1].(*v1.BackupApplyConfiguration)
+		}
+		var arg2 v10.ApplyOptions
+		if args[2] != nil {
+			arg2 = args[2].(v10.ApplyOptions)
 		}
 		run(
 			arg0,
 			arg1,
+			arg2,
 		)
 	})
 	return _c
 }
 
-func (_c *mockBackupInterface_AddLabels_Call) Return(backup1 *v1.Backup, err error) *mockBackupInterface_AddLabels_Call {
-	_c.Call.Return(backup1, err)
+func (_c *mockBackupInterface_ApplyStatus_Call) Return(result *v11.Backup, err error) *mockBackupInterface_ApplyStatus_Call {
+	_c.Call.Return(result, err)
 	return _c
 }
 
-func (_c *mockBackupInterface_AddLabels_Call) RunAndReturn(run func(ctx context.Context, backup *v1.Backup) (*v1.Backup, error)) *mockBackupInterface_AddLabels_Call {
+func (_c *mockBackupInterface_ApplyStatus_Call) RunAndReturn(run func(ctx context.Context, backup *v1.BackupApplyConfiguration, opts v10.ApplyOptions) (*v11.Backup, error)) *mockBackupInterface_ApplyStatus_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Create provides a mock function for the type mockBackupInterface
-func (_mock *mockBackupInterface) Create(ctx context.Context, backup *v1.Backup, opts v10.CreateOptions) (*v1.Backup, error) {
+func (_mock *mockBackupInterface) Create(ctx context.Context, backup *v11.Backup, opts v10.CreateOptions) (*v11.Backup, error) {
 	ret := _mock.Called(ctx, backup, opts)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Create")
 	}
 
-	var r0 *v1.Backup
+	var r0 *v11.Backup
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *v1.Backup, v10.CreateOptions) (*v1.Backup, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *v11.Backup, v10.CreateOptions) (*v11.Backup, error)); ok {
 		return returnFunc(ctx, backup, opts)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *v1.Backup, v10.CreateOptions) *v1.Backup); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *v11.Backup, v10.CreateOptions) *v11.Backup); ok {
 		r0 = returnFunc(ctx, backup, opts)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*v1.Backup)
+			r0 = ret.Get(0).(*v11.Backup)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *v1.Backup, v10.CreateOptions) error); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *v11.Backup, v10.CreateOptions) error); ok {
 		r1 = returnFunc(ctx, backup, opts)
 	} else {
 		r1 = ret.Error(1)
@@ -227,21 +234,21 @@ type mockBackupInterface_Create_Call struct {
 
 // Create is a helper method to define mock.On call
 //   - ctx context.Context
-//   - backup *v1.Backup
+//   - backup *v11.Backup
 //   - opts v10.CreateOptions
 func (_e *mockBackupInterface_Expecter) Create(ctx any, backup any, opts any) *mockBackupInterface_Create_Call {
 	return &mockBackupInterface_Create_Call{Call: _e.mock.On("Create", ctx, backup, opts)}
 }
 
-func (_c *mockBackupInterface_Create_Call) Run(run func(ctx context.Context, backup *v1.Backup, opts v10.CreateOptions)) *mockBackupInterface_Create_Call {
+func (_c *mockBackupInterface_Create_Call) Run(run func(ctx context.Context, backup *v11.Backup, opts v10.CreateOptions)) *mockBackupInterface_Create_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
 			arg0 = args[0].(context.Context)
 		}
-		var arg1 *v1.Backup
+		var arg1 *v11.Backup
 		if args[1] != nil {
-			arg1 = args[1].(*v1.Backup)
+			arg1 = args[1].(*v11.Backup)
 		}
 		var arg2 v10.CreateOptions
 		if args[2] != nil {
@@ -256,12 +263,12 @@ func (_c *mockBackupInterface_Create_Call) Run(run func(ctx context.Context, bac
 	return _c
 }
 
-func (_c *mockBackupInterface_Create_Call) Return(backup1 *v1.Backup, err error) *mockBackupInterface_Create_Call {
+func (_c *mockBackupInterface_Create_Call) Return(backup1 *v11.Backup, err error) *mockBackupInterface_Create_Call {
 	_c.Call.Return(backup1, err)
 	return _c
 }
 
-func (_c *mockBackupInterface_Create_Call) RunAndReturn(run func(ctx context.Context, backup *v1.Backup, opts v10.CreateOptions) (*v1.Backup, error)) *mockBackupInterface_Create_Call {
+func (_c *mockBackupInterface_Create_Call) RunAndReturn(run func(ctx context.Context, backup *v11.Backup, opts v10.CreateOptions) (*v11.Backup, error)) *mockBackupInterface_Create_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -393,23 +400,23 @@ func (_c *mockBackupInterface_DeleteCollection_Call) RunAndReturn(run func(ctx c
 }
 
 // Get provides a mock function for the type mockBackupInterface
-func (_mock *mockBackupInterface) Get(ctx context.Context, name string, opts v10.GetOptions) (*v1.Backup, error) {
+func (_mock *mockBackupInterface) Get(ctx context.Context, name string, opts v10.GetOptions) (*v11.Backup, error) {
 	ret := _mock.Called(ctx, name, opts)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Get")
 	}
 
-	var r0 *v1.Backup
+	var r0 *v11.Backup
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, v10.GetOptions) (*v1.Backup, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, v10.GetOptions) (*v11.Backup, error)); ok {
 		return returnFunc(ctx, name, opts)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, v10.GetOptions) *v1.Backup); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, v10.GetOptions) *v11.Backup); ok {
 		r0 = returnFunc(ctx, name, opts)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*v1.Backup)
+			r0 = ret.Get(0).(*v11.Backup)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string, v10.GetOptions) error); ok {
@@ -456,34 +463,34 @@ func (_c *mockBackupInterface_Get_Call) Run(run func(ctx context.Context, name s
 	return _c
 }
 
-func (_c *mockBackupInterface_Get_Call) Return(backup *v1.Backup, err error) *mockBackupInterface_Get_Call {
+func (_c *mockBackupInterface_Get_Call) Return(backup *v11.Backup, err error) *mockBackupInterface_Get_Call {
 	_c.Call.Return(backup, err)
 	return _c
 }
 
-func (_c *mockBackupInterface_Get_Call) RunAndReturn(run func(ctx context.Context, name string, opts v10.GetOptions) (*v1.Backup, error)) *mockBackupInterface_Get_Call {
+func (_c *mockBackupInterface_Get_Call) RunAndReturn(run func(ctx context.Context, name string, opts v10.GetOptions) (*v11.Backup, error)) *mockBackupInterface_Get_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // List provides a mock function for the type mockBackupInterface
-func (_mock *mockBackupInterface) List(ctx context.Context, opts v10.ListOptions) (*v1.BackupList, error) {
+func (_mock *mockBackupInterface) List(ctx context.Context, opts v10.ListOptions) (*v11.BackupList, error) {
 	ret := _mock.Called(ctx, opts)
 
 	if len(ret) == 0 {
 		panic("no return value specified for List")
 	}
 
-	var r0 *v1.BackupList
+	var r0 *v11.BackupList
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, v10.ListOptions) (*v1.BackupList, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, v10.ListOptions) (*v11.BackupList, error)); ok {
 		return returnFunc(ctx, opts)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, v10.ListOptions) *v1.BackupList); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, v10.ListOptions) *v11.BackupList); ok {
 		r0 = returnFunc(ctx, opts)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*v1.BackupList)
+			r0 = ret.Get(0).(*v11.BackupList)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, v10.ListOptions) error); ok {
@@ -524,18 +531,18 @@ func (_c *mockBackupInterface_List_Call) Run(run func(ctx context.Context, opts 
 	return _c
 }
 
-func (_c *mockBackupInterface_List_Call) Return(backupList *v1.BackupList, err error) *mockBackupInterface_List_Call {
+func (_c *mockBackupInterface_List_Call) Return(backupList *v11.BackupList, err error) *mockBackupInterface_List_Call {
 	_c.Call.Return(backupList, err)
 	return _c
 }
 
-func (_c *mockBackupInterface_List_Call) RunAndReturn(run func(ctx context.Context, opts v10.ListOptions) (*v1.BackupList, error)) *mockBackupInterface_List_Call {
+func (_c *mockBackupInterface_List_Call) RunAndReturn(run func(ctx context.Context, opts v10.ListOptions) (*v11.BackupList, error)) *mockBackupInterface_List_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Patch provides a mock function for the type mockBackupInterface
-func (_mock *mockBackupInterface) Patch(ctx context.Context, name string, pt types.PatchType, data []byte, opts v10.PatchOptions, subresources ...string) (*v1.Backup, error) {
+func (_mock *mockBackupInterface) Patch(ctx context.Context, name string, pt types.PatchType, data []byte, opts v10.PatchOptions, subresources ...string) (*v11.Backup, error) {
 	// string
 	_va := make([]any, len(subresources))
 	for _i := range subresources {
@@ -550,16 +557,16 @@ func (_mock *mockBackupInterface) Patch(ctx context.Context, name string, pt typ
 		panic("no return value specified for Patch")
 	}
 
-	var r0 *v1.Backup
+	var r0 *v11.Backup
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, types.PatchType, []byte, v10.PatchOptions, ...string) (*v1.Backup, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, types.PatchType, []byte, v10.PatchOptions, ...string) (*v11.Backup, error)); ok {
 		return returnFunc(ctx, name, pt, data, opts, subresources...)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, types.PatchType, []byte, v10.PatchOptions, ...string) *v1.Backup); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, types.PatchType, []byte, v10.PatchOptions, ...string) *v11.Backup); ok {
 		r0 = returnFunc(ctx, name, pt, data, opts, subresources...)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*v1.Backup)
+			r0 = ret.Get(0).(*v11.Backup)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string, types.PatchType, []byte, v10.PatchOptions, ...string) error); ok {
@@ -629,111 +636,37 @@ func (_c *mockBackupInterface_Patch_Call) Run(run func(ctx context.Context, name
 	return _c
 }
 
-func (_c *mockBackupInterface_Patch_Call) Return(result *v1.Backup, err error) *mockBackupInterface_Patch_Call {
+func (_c *mockBackupInterface_Patch_Call) Return(result *v11.Backup, err error) *mockBackupInterface_Patch_Call {
 	_c.Call.Return(result, err)
 	return _c
 }
 
-func (_c *mockBackupInterface_Patch_Call) RunAndReturn(run func(ctx context.Context, name string, pt types.PatchType, data []byte, opts v10.PatchOptions, subresources ...string) (*v1.Backup, error)) *mockBackupInterface_Patch_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// RemoveFinalizer provides a mock function for the type mockBackupInterface
-func (_mock *mockBackupInterface) RemoveFinalizer(ctx context.Context, backup *v1.Backup, finalizer string) (*v1.Backup, error) {
-	ret := _mock.Called(ctx, backup, finalizer)
-
-	if len(ret) == 0 {
-		panic("no return value specified for RemoveFinalizer")
-	}
-
-	var r0 *v1.Backup
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *v1.Backup, string) (*v1.Backup, error)); ok {
-		return returnFunc(ctx, backup, finalizer)
-	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *v1.Backup, string) *v1.Backup); ok {
-		r0 = returnFunc(ctx, backup, finalizer)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*v1.Backup)
-		}
-	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *v1.Backup, string) error); ok {
-		r1 = returnFunc(ctx, backup, finalizer)
-	} else {
-		r1 = ret.Error(1)
-	}
-	return r0, r1
-}
-
-// mockBackupInterface_RemoveFinalizer_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'RemoveFinalizer'
-type mockBackupInterface_RemoveFinalizer_Call struct {
-	*mock.Call
-}
-
-// RemoveFinalizer is a helper method to define mock.On call
-//   - ctx context.Context
-//   - backup *v1.Backup
-//   - finalizer string
-func (_e *mockBackupInterface_Expecter) RemoveFinalizer(ctx any, backup any, finalizer any) *mockBackupInterface_RemoveFinalizer_Call {
-	return &mockBackupInterface_RemoveFinalizer_Call{Call: _e.mock.On("RemoveFinalizer", ctx, backup, finalizer)}
-}
-
-func (_c *mockBackupInterface_RemoveFinalizer_Call) Run(run func(ctx context.Context, backup *v1.Backup, finalizer string)) *mockBackupInterface_RemoveFinalizer_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 context.Context
-		if args[0] != nil {
-			arg0 = args[0].(context.Context)
-		}
-		var arg1 *v1.Backup
-		if args[1] != nil {
-			arg1 = args[1].(*v1.Backup)
-		}
-		var arg2 string
-		if args[2] != nil {
-			arg2 = args[2].(string)
-		}
-		run(
-			arg0,
-			arg1,
-			arg2,
-		)
-	})
-	return _c
-}
-
-func (_c *mockBackupInterface_RemoveFinalizer_Call) Return(backup1 *v1.Backup, err error) *mockBackupInterface_RemoveFinalizer_Call {
-	_c.Call.Return(backup1, err)
-	return _c
-}
-
-func (_c *mockBackupInterface_RemoveFinalizer_Call) RunAndReturn(run func(ctx context.Context, backup *v1.Backup, finalizer string) (*v1.Backup, error)) *mockBackupInterface_RemoveFinalizer_Call {
+func (_c *mockBackupInterface_Patch_Call) RunAndReturn(run func(ctx context.Context, name string, pt types.PatchType, data []byte, opts v10.PatchOptions, subresources ...string) (*v11.Backup, error)) *mockBackupInterface_Patch_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Update provides a mock function for the type mockBackupInterface
-func (_mock *mockBackupInterface) Update(ctx context.Context, backup *v1.Backup, opts v10.UpdateOptions) (*v1.Backup, error) {
+func (_mock *mockBackupInterface) Update(ctx context.Context, backup *v11.Backup, opts v10.UpdateOptions) (*v11.Backup, error) {
 	ret := _mock.Called(ctx, backup, opts)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Update")
 	}
 
-	var r0 *v1.Backup
+	var r0 *v11.Backup
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *v1.Backup, v10.UpdateOptions) (*v1.Backup, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *v11.Backup, v10.UpdateOptions) (*v11.Backup, error)); ok {
 		return returnFunc(ctx, backup, opts)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *v1.Backup, v10.UpdateOptions) *v1.Backup); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *v11.Backup, v10.UpdateOptions) *v11.Backup); ok {
 		r0 = returnFunc(ctx, backup, opts)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*v1.Backup)
+			r0 = ret.Get(0).(*v11.Backup)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *v1.Backup, v10.UpdateOptions) error); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *v11.Backup, v10.UpdateOptions) error); ok {
 		r1 = returnFunc(ctx, backup, opts)
 	} else {
 		r1 = ret.Error(1)
@@ -748,21 +681,21 @@ type mockBackupInterface_Update_Call struct {
 
 // Update is a helper method to define mock.On call
 //   - ctx context.Context
-//   - backup *v1.Backup
+//   - backup *v11.Backup
 //   - opts v10.UpdateOptions
 func (_e *mockBackupInterface_Expecter) Update(ctx any, backup any, opts any) *mockBackupInterface_Update_Call {
 	return &mockBackupInterface_Update_Call{Call: _e.mock.On("Update", ctx, backup, opts)}
 }
 
-func (_c *mockBackupInterface_Update_Call) Run(run func(ctx context.Context, backup *v1.Backup, opts v10.UpdateOptions)) *mockBackupInterface_Update_Call {
+func (_c *mockBackupInterface_Update_Call) Run(run func(ctx context.Context, backup *v11.Backup, opts v10.UpdateOptions)) *mockBackupInterface_Update_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
 			arg0 = args[0].(context.Context)
 		}
-		var arg1 *v1.Backup
+		var arg1 *v11.Backup
 		if args[1] != nil {
-			arg1 = args[1].(*v1.Backup)
+			arg1 = args[1].(*v11.Backup)
 		}
 		var arg2 v10.UpdateOptions
 		if args[2] != nil {
@@ -777,37 +710,37 @@ func (_c *mockBackupInterface_Update_Call) Run(run func(ctx context.Context, bac
 	return _c
 }
 
-func (_c *mockBackupInterface_Update_Call) Return(backup1 *v1.Backup, err error) *mockBackupInterface_Update_Call {
+func (_c *mockBackupInterface_Update_Call) Return(backup1 *v11.Backup, err error) *mockBackupInterface_Update_Call {
 	_c.Call.Return(backup1, err)
 	return _c
 }
 
-func (_c *mockBackupInterface_Update_Call) RunAndReturn(run func(ctx context.Context, backup *v1.Backup, opts v10.UpdateOptions) (*v1.Backup, error)) *mockBackupInterface_Update_Call {
+func (_c *mockBackupInterface_Update_Call) RunAndReturn(run func(ctx context.Context, backup *v11.Backup, opts v10.UpdateOptions) (*v11.Backup, error)) *mockBackupInterface_Update_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // UpdateStatus provides a mock function for the type mockBackupInterface
-func (_mock *mockBackupInterface) UpdateStatus(ctx context.Context, backup *v1.Backup, opts v10.UpdateOptions) (*v1.Backup, error) {
+func (_mock *mockBackupInterface) UpdateStatus(ctx context.Context, backup *v11.Backup, opts v10.UpdateOptions) (*v11.Backup, error) {
 	ret := _mock.Called(ctx, backup, opts)
 
 	if len(ret) == 0 {
 		panic("no return value specified for UpdateStatus")
 	}
 
-	var r0 *v1.Backup
+	var r0 *v11.Backup
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *v1.Backup, v10.UpdateOptions) (*v1.Backup, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *v11.Backup, v10.UpdateOptions) (*v11.Backup, error)); ok {
 		return returnFunc(ctx, backup, opts)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *v1.Backup, v10.UpdateOptions) *v1.Backup); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *v11.Backup, v10.UpdateOptions) *v11.Backup); ok {
 		r0 = returnFunc(ctx, backup, opts)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*v1.Backup)
+			r0 = ret.Get(0).(*v11.Backup)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *v1.Backup, v10.UpdateOptions) error); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *v11.Backup, v10.UpdateOptions) error); ok {
 		r1 = returnFunc(ctx, backup, opts)
 	} else {
 		r1 = ret.Error(1)
@@ -822,21 +755,21 @@ type mockBackupInterface_UpdateStatus_Call struct {
 
 // UpdateStatus is a helper method to define mock.On call
 //   - ctx context.Context
-//   - backup *v1.Backup
+//   - backup *v11.Backup
 //   - opts v10.UpdateOptions
 func (_e *mockBackupInterface_Expecter) UpdateStatus(ctx any, backup any, opts any) *mockBackupInterface_UpdateStatus_Call {
 	return &mockBackupInterface_UpdateStatus_Call{Call: _e.mock.On("UpdateStatus", ctx, backup, opts)}
 }
 
-func (_c *mockBackupInterface_UpdateStatus_Call) Run(run func(ctx context.Context, backup *v1.Backup, opts v10.UpdateOptions)) *mockBackupInterface_UpdateStatus_Call {
+func (_c *mockBackupInterface_UpdateStatus_Call) Run(run func(ctx context.Context, backup *v11.Backup, opts v10.UpdateOptions)) *mockBackupInterface_UpdateStatus_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
 			arg0 = args[0].(context.Context)
 		}
-		var arg1 *v1.Backup
+		var arg1 *v11.Backup
 		if args[1] != nil {
-			arg1 = args[1].(*v1.Backup)
+			arg1 = args[1].(*v11.Backup)
 		}
 		var arg2 v10.UpdateOptions
 		if args[2] != nil {
@@ -851,284 +784,12 @@ func (_c *mockBackupInterface_UpdateStatus_Call) Run(run func(ctx context.Contex
 	return _c
 }
 
-func (_c *mockBackupInterface_UpdateStatus_Call) Return(backup1 *v1.Backup, err error) *mockBackupInterface_UpdateStatus_Call {
+func (_c *mockBackupInterface_UpdateStatus_Call) Return(backup1 *v11.Backup, err error) *mockBackupInterface_UpdateStatus_Call {
 	_c.Call.Return(backup1, err)
 	return _c
 }
 
-func (_c *mockBackupInterface_UpdateStatus_Call) RunAndReturn(run func(ctx context.Context, backup *v1.Backup, opts v10.UpdateOptions) (*v1.Backup, error)) *mockBackupInterface_UpdateStatus_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// UpdateStatusCompleted provides a mock function for the type mockBackupInterface
-func (_mock *mockBackupInterface) UpdateStatusCompleted(ctx context.Context, backup *v1.Backup) (*v1.Backup, error) {
-	ret := _mock.Called(ctx, backup)
-
-	if len(ret) == 0 {
-		panic("no return value specified for UpdateStatusCompleted")
-	}
-
-	var r0 *v1.Backup
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *v1.Backup) (*v1.Backup, error)); ok {
-		return returnFunc(ctx, backup)
-	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *v1.Backup) *v1.Backup); ok {
-		r0 = returnFunc(ctx, backup)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*v1.Backup)
-		}
-	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *v1.Backup) error); ok {
-		r1 = returnFunc(ctx, backup)
-	} else {
-		r1 = ret.Error(1)
-	}
-	return r0, r1
-}
-
-// mockBackupInterface_UpdateStatusCompleted_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UpdateStatusCompleted'
-type mockBackupInterface_UpdateStatusCompleted_Call struct {
-	*mock.Call
-}
-
-// UpdateStatusCompleted is a helper method to define mock.On call
-//   - ctx context.Context
-//   - backup *v1.Backup
-func (_e *mockBackupInterface_Expecter) UpdateStatusCompleted(ctx any, backup any) *mockBackupInterface_UpdateStatusCompleted_Call {
-	return &mockBackupInterface_UpdateStatusCompleted_Call{Call: _e.mock.On("UpdateStatusCompleted", ctx, backup)}
-}
-
-func (_c *mockBackupInterface_UpdateStatusCompleted_Call) Run(run func(ctx context.Context, backup *v1.Backup)) *mockBackupInterface_UpdateStatusCompleted_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 context.Context
-		if args[0] != nil {
-			arg0 = args[0].(context.Context)
-		}
-		var arg1 *v1.Backup
-		if args[1] != nil {
-			arg1 = args[1].(*v1.Backup)
-		}
-		run(
-			arg0,
-			arg1,
-		)
-	})
-	return _c
-}
-
-func (_c *mockBackupInterface_UpdateStatusCompleted_Call) Return(backup1 *v1.Backup, err error) *mockBackupInterface_UpdateStatusCompleted_Call {
-	_c.Call.Return(backup1, err)
-	return _c
-}
-
-func (_c *mockBackupInterface_UpdateStatusCompleted_Call) RunAndReturn(run func(ctx context.Context, backup *v1.Backup) (*v1.Backup, error)) *mockBackupInterface_UpdateStatusCompleted_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// UpdateStatusDeleting provides a mock function for the type mockBackupInterface
-func (_mock *mockBackupInterface) UpdateStatusDeleting(ctx context.Context, backup *v1.Backup) (*v1.Backup, error) {
-	ret := _mock.Called(ctx, backup)
-
-	if len(ret) == 0 {
-		panic("no return value specified for UpdateStatusDeleting")
-	}
-
-	var r0 *v1.Backup
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *v1.Backup) (*v1.Backup, error)); ok {
-		return returnFunc(ctx, backup)
-	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *v1.Backup) *v1.Backup); ok {
-		r0 = returnFunc(ctx, backup)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*v1.Backup)
-		}
-	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *v1.Backup) error); ok {
-		r1 = returnFunc(ctx, backup)
-	} else {
-		r1 = ret.Error(1)
-	}
-	return r0, r1
-}
-
-// mockBackupInterface_UpdateStatusDeleting_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UpdateStatusDeleting'
-type mockBackupInterface_UpdateStatusDeleting_Call struct {
-	*mock.Call
-}
-
-// UpdateStatusDeleting is a helper method to define mock.On call
-//   - ctx context.Context
-//   - backup *v1.Backup
-func (_e *mockBackupInterface_Expecter) UpdateStatusDeleting(ctx any, backup any) *mockBackupInterface_UpdateStatusDeleting_Call {
-	return &mockBackupInterface_UpdateStatusDeleting_Call{Call: _e.mock.On("UpdateStatusDeleting", ctx, backup)}
-}
-
-func (_c *mockBackupInterface_UpdateStatusDeleting_Call) Run(run func(ctx context.Context, backup *v1.Backup)) *mockBackupInterface_UpdateStatusDeleting_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 context.Context
-		if args[0] != nil {
-			arg0 = args[0].(context.Context)
-		}
-		var arg1 *v1.Backup
-		if args[1] != nil {
-			arg1 = args[1].(*v1.Backup)
-		}
-		run(
-			arg0,
-			arg1,
-		)
-	})
-	return _c
-}
-
-func (_c *mockBackupInterface_UpdateStatusDeleting_Call) Return(backup1 *v1.Backup, err error) *mockBackupInterface_UpdateStatusDeleting_Call {
-	_c.Call.Return(backup1, err)
-	return _c
-}
-
-func (_c *mockBackupInterface_UpdateStatusDeleting_Call) RunAndReturn(run func(ctx context.Context, backup *v1.Backup) (*v1.Backup, error)) *mockBackupInterface_UpdateStatusDeleting_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// UpdateStatusFailed provides a mock function for the type mockBackupInterface
-func (_mock *mockBackupInterface) UpdateStatusFailed(ctx context.Context, backup *v1.Backup) (*v1.Backup, error) {
-	ret := _mock.Called(ctx, backup)
-
-	if len(ret) == 0 {
-		panic("no return value specified for UpdateStatusFailed")
-	}
-
-	var r0 *v1.Backup
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *v1.Backup) (*v1.Backup, error)); ok {
-		return returnFunc(ctx, backup)
-	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *v1.Backup) *v1.Backup); ok {
-		r0 = returnFunc(ctx, backup)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*v1.Backup)
-		}
-	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *v1.Backup) error); ok {
-		r1 = returnFunc(ctx, backup)
-	} else {
-		r1 = ret.Error(1)
-	}
-	return r0, r1
-}
-
-// mockBackupInterface_UpdateStatusFailed_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UpdateStatusFailed'
-type mockBackupInterface_UpdateStatusFailed_Call struct {
-	*mock.Call
-}
-
-// UpdateStatusFailed is a helper method to define mock.On call
-//   - ctx context.Context
-//   - backup *v1.Backup
-func (_e *mockBackupInterface_Expecter) UpdateStatusFailed(ctx any, backup any) *mockBackupInterface_UpdateStatusFailed_Call {
-	return &mockBackupInterface_UpdateStatusFailed_Call{Call: _e.mock.On("UpdateStatusFailed", ctx, backup)}
-}
-
-func (_c *mockBackupInterface_UpdateStatusFailed_Call) Run(run func(ctx context.Context, backup *v1.Backup)) *mockBackupInterface_UpdateStatusFailed_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 context.Context
-		if args[0] != nil {
-			arg0 = args[0].(context.Context)
-		}
-		var arg1 *v1.Backup
-		if args[1] != nil {
-			arg1 = args[1].(*v1.Backup)
-		}
-		run(
-			arg0,
-			arg1,
-		)
-	})
-	return _c
-}
-
-func (_c *mockBackupInterface_UpdateStatusFailed_Call) Return(backup1 *v1.Backup, err error) *mockBackupInterface_UpdateStatusFailed_Call {
-	_c.Call.Return(backup1, err)
-	return _c
-}
-
-func (_c *mockBackupInterface_UpdateStatusFailed_Call) RunAndReturn(run func(ctx context.Context, backup *v1.Backup) (*v1.Backup, error)) *mockBackupInterface_UpdateStatusFailed_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// UpdateStatusInProgress provides a mock function for the type mockBackupInterface
-func (_mock *mockBackupInterface) UpdateStatusInProgress(ctx context.Context, backup *v1.Backup) (*v1.Backup, error) {
-	ret := _mock.Called(ctx, backup)
-
-	if len(ret) == 0 {
-		panic("no return value specified for UpdateStatusInProgress")
-	}
-
-	var r0 *v1.Backup
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *v1.Backup) (*v1.Backup, error)); ok {
-		return returnFunc(ctx, backup)
-	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *v1.Backup) *v1.Backup); ok {
-		r0 = returnFunc(ctx, backup)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*v1.Backup)
-		}
-	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *v1.Backup) error); ok {
-		r1 = returnFunc(ctx, backup)
-	} else {
-		r1 = ret.Error(1)
-	}
-	return r0, r1
-}
-
-// mockBackupInterface_UpdateStatusInProgress_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UpdateStatusInProgress'
-type mockBackupInterface_UpdateStatusInProgress_Call struct {
-	*mock.Call
-}
-
-// UpdateStatusInProgress is a helper method to define mock.On call
-//   - ctx context.Context
-//   - backup *v1.Backup
-func (_e *mockBackupInterface_Expecter) UpdateStatusInProgress(ctx any, backup any) *mockBackupInterface_UpdateStatusInProgress_Call {
-	return &mockBackupInterface_UpdateStatusInProgress_Call{Call: _e.mock.On("UpdateStatusInProgress", ctx, backup)}
-}
-
-func (_c *mockBackupInterface_UpdateStatusInProgress_Call) Run(run func(ctx context.Context, backup *v1.Backup)) *mockBackupInterface_UpdateStatusInProgress_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 context.Context
-		if args[0] != nil {
-			arg0 = args[0].(context.Context)
-		}
-		var arg1 *v1.Backup
-		if args[1] != nil {
-			arg1 = args[1].(*v1.Backup)
-		}
-		run(
-			arg0,
-			arg1,
-		)
-	})
-	return _c
-}
-
-func (_c *mockBackupInterface_UpdateStatusInProgress_Call) Return(backup1 *v1.Backup, err error) *mockBackupInterface_UpdateStatusInProgress_Call {
-	_c.Call.Return(backup1, err)
-	return _c
-}
-
-func (_c *mockBackupInterface_UpdateStatusInProgress_Call) RunAndReturn(run func(ctx context.Context, backup *v1.Backup) (*v1.Backup, error)) *mockBackupInterface_UpdateStatusInProgress_Call {
+func (_c *mockBackupInterface_UpdateStatus_Call) RunAndReturn(run func(ctx context.Context, backup *v11.Backup, opts v10.UpdateOptions) (*v11.Backup, error)) *mockBackupInterface_UpdateStatus_Call {
 	_c.Call.Return(run)
 	return _c
 }

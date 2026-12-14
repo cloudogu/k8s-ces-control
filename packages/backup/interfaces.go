@@ -3,8 +3,8 @@ package backup
 import (
 	"context"
 
-	backupClientV1 "github.com/cloudogu/k8s-backup-lib/api/ecosystem"
 	backupV1 "github.com/cloudogu/k8s-backup-lib/api/v1"
+	backupClientV1 "github.com/cloudogu/k8s-backup-lib/client/typed/api/v1"
 	v3 "github.com/cloudogu/k8s-blueprint-lib/v3/api/v3"
 	componentV1 "github.com/cloudogu/k8s-component-lib/api/v1"
 	batchv1 "k8s.io/api/batch/v1"

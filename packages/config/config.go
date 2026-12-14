@@ -5,7 +5,7 @@ import (
 	"os"
 
 	"github.com/bombsimon/logrusr/v2"
-	backupClientV1 "github.com/cloudogu/k8s-backup-lib/api/ecosystem"
+	backupClientV1 "github.com/cloudogu/k8s-backup-lib/client/typed/api/v1"
 	bpo_kubernetes "github.com/cloudogu/k8s-blueprint-lib/v3/client"
 	"github.com/cloudogu/k8s-ces-control/packages/doguAdministration"
 	componentClientV1 "github.com/cloudogu/k8s-component-lib/client"
