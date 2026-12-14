@@ -133,7 +133,7 @@ func (s *DefaultBackupService) CreateRestore(ctx context.Context, request *pbBac
 	for _, restore := range allRestores.Items {
 		// do not create a new restore if another one is still in progress or was just created
 		if restore.Status.Status == restoreStatusInProgress || restore.Status.Status == "" {
-			return nil, fmt.Errorf("could not create backup, backup %s is already in progress", restore.Name)
+			return nil, fmt.Errorf("could not create restore, restore %s is already in progress", restore.Name)
 		}
 	}
 
