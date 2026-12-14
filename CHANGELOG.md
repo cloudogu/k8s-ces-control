@@ -7,7 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 ### Changed
-- 
+-  prevent concurrent backups and restores
+
 ## [v1.10.3] - 2026-03-25
 ### Security
 - [#98] Update `google.golang.org/grpc` to fix CVE-2026-33186
