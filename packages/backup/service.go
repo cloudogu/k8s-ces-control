@@ -12,6 +12,7 @@ import (
 	v1 "github.com/cloudogu/k8s-backup-lib/api/v1"
 	v3 "github.com/cloudogu/k8s-blueprint-lib/v3/api/v3"
 	k8sErrors "k8s.io/apimachinery/pkg/api/errors"
+	"k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
@@ -19,7 +20,6 @@ const (
 	backupStatusInProgress = "inProgress"
 	backupStatusCompleted  = "completed"
 	backupStatusFailed     = "failed"
-	backupStatusDeleting   = "deleting"
 )
 
 const (
@@ -69,9 +69,7 @@ func (s *DefaultBackupService) CreateBackup(ctx context.Context, _ *pbBackup.Cre
 	timestamp := time.Now().Format("20060102-1504")
 	backupName := fmt.Sprintf("backup-%s", timestamp)
 	backup := &v1.Backup{
-		ObjectMeta: metav1.ObjectMeta{
-			Name: backupName,
-		},
+		Name: backupName,
 		Spec: v1.BackupSpec{
 			SyncedFromProvider: false,
 		},
@@ -90,16 +88,28 @@ func (s *DefaultBackupService) AllBackups(ctx context.Context, _ *pbBackup.GetAl
 		return nil, fmt.Errorf("failed to list backups: %w", err)
 	}
 
-	blueprintList, err := s.blueprintLister.List(ctx, metav1.ListOptions{})
+	blueprint, err := s.systemBlueprint(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	backups := s.mapBackups(list, blueprint)
+	return &pbBackup.GetAllBackupsResponse{Backups: backups}, nil
+}
+
+// systemBlueprint returns the first Blueprint, or an empty one if there is none or the Blueprint CRD is missing.
+func (s *DefaultBackupService) systemBlueprint(ctx context.Context) (*v3.Blueprint, error) {
+	list, err := s.blueprintLister.List(ctx, metav1.ListOptions{})
+	if k8sErrors.IsNotFound(err) || meta.IsNoMatchError(err) {
+		return &v3.Blueprint{}, nil
+	}
 	if err != nil {
 		return nil, fmt.Errorf("failed to get blueprint: %w", err)
 	}
-	if len(blueprintList.Items) == 0 {
-		return nil, fmt.Errorf("failed to get blueprint: no blueprints available")
+	if len(list.Items) == 0 {
+		return &v3.Blueprint{}, nil
 	}
-
-	backups := s.mapBackups(list, &blueprintList.Items[0])
-	return &pbBackup.GetAllBackupsResponse{Backups: backups}, nil
+	return &list.Items[0], nil
 }
 
 // CreateRestore creates a restore for the given backup.
@@ -110,16 +120,13 @@ func (s *DefaultBackupService) CreateRestore(ctx context.Context, request *pbBac
 		return nil, fmt.Errorf("failed to get backup: %w", err)
 	}
 
-	list, err := s.blueprintLister.List(ctx, metav1.ListOptions{})
+	blueprint, err := s.systemBlueprint(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get blueprint: %w", err)
-	}
-	if len(list.Items) == 0 {
-		return nil, fmt.Errorf("failed to get blueprint: blueprint not found")
+		return nil, err
 	}
 
 	// only create restore if the backup is restorable
-	restorable, err := s.isBackupRestorable(backup, &list.Items[0])
+	restorable, err := s.isBackupRestorable(backup, blueprint)
 	if err != nil {
 		return nil, fmt.Errorf("failed to check if backup is restorable: %w", err)
 	}
@@ -128,9 +135,7 @@ func (s *DefaultBackupService) CreateRestore(ctx context.Context, request *pbBac
 		restoreName := fmt.Sprintf("restore-%s", timestamp)
 		restore := &v1.Restore{
 			TypeMeta: metav1.TypeMeta{},
-			ObjectMeta: metav1.ObjectMeta{
-				Name: restoreName,
-			},
+			Name:     restoreName,
 			Spec: v1.RestoreSpec{
 				BackupName: request.BackupId,
 			},
@@ -163,25 +168,32 @@ func (s *DefaultBackupService) AllRestores(ctx context.Context, _ *pbBackup.GetA
 
 func (s *DefaultBackupService) mapBackups(backupList *v1.BackupList, blueprint *v3.Blueprint) []*pbBackup.BackupResponse {
 	backupResponseList := make([]*pbBackup.BackupResponse, 0, 5)
-	for _, backup := range backupList.Items {
-		// skip backups in deleting state
-		if backup.Status.Status == backupStatusDeleting {
+	for i := range backupList.Items {
+		backup := &backupList.Items[i]
+		if isDeleting(backup) {
 			continue
 		}
-		restorable, err := s.isBackupRestorable(&backup, blueprint)
+		restorable, err := s.isBackupRestorable(backup, blueprint)
 		if err != nil {
 			// There might be backups that do not have the annotations. In this case we just log the error and continue.
 			slog.Error(fmt.Sprintf("failed to check if backup is restorable: %v", err))
 			restorable = false
 		}
+		outcome := backupOutcome(backup)
 		backupResponse := pbBackup.BackupResponse{
 			Id:             backup.Name,
 			StartTime:      backup.Status.StartTimestamp.String(),
 			EndTime:        backup.Status.CompletionTimestamp.String(),
-			Status:         backupStatus(&backup),
+			Status:         statusFromOutcome(outcome),
 			CurrentVersion: true,
-			Restorable:     restorable && backup.Status.Status == backupStatusCompleted,
-			BlueprintId:    backup.GetAnnotations()[blueprintIdAnnotation],
+			Restorable:     restorable && outcome == pbBackup.Outcome_OUTCOME_SUCCEEDED, //nolint:staticcheck // deprecated, still read by the old Admin-Dogu
+			BlueprintId:    backupBlueprintID(backup),
+			Outcome:        outcome,
+			Coverage:       backupCoverage(backup.Status.BackupCoverage),
+			Units:          mapBackupUnits(&backup.Status),
+		}
+		if isLegacy(backup) {
+			applyLegacyFields(&backupResponse)
 		}
 		backupResponseList = append(backupResponseList, &backupResponse)
 	}
@@ -191,7 +203,8 @@ func (s *DefaultBackupService) mapBackups(backupList *v1.BackupList, blueprint *
 
 func (s *DefaultBackupService) mapRestores(ctx context.Context, restoreList *v1.RestoreList) ([]*pbBackup.RestoreResponse, error) {
 	restoreResponseList := make([]*pbBackup.RestoreResponse, 0, 5)
-	for _, restore := range restoreList.Items {
+	for i := range restoreList.Items {
+		restore := &restoreList.Items[i]
 		blueprintId := ""
 		backup, err := s.backupClient.Get(ctx, restore.Spec.BackupName, metav1.GetOptions{})
 		if err != nil {
@@ -201,14 +214,19 @@ func (s *DefaultBackupService) mapRestores(ctx context.Context, restoreList *v1.
 				return nil, fmt.Errorf("failed to get backup for restore %s: %w", restore.Name, err)
 			}
 		} else {
-			blueprintId = backup.GetAnnotations()[blueprintIdAnnotation]
+			blueprintId = backupBlueprintID(backup)
 		}
 
 		restoreResponse := pbBackup.RestoreResponse{
 			BackupId:    restore.Spec.BackupName,
 			StartTime:   restore.CreationTimestamp.String(),
-			Success:     restore.Status.Status == "completed",
+			Success:     meta.IsStatusConditionTrue(restore.Status.Conditions, v1.ConditionSucceeded), //nolint:staticcheck // deprecated, still read by the old Admin-Dogu
 			BlueprintId: blueprintId,
+			Id:          restore.Name,
+			Outcome:     outcomeFromUnits(restore.Status.Conditions, restore.Status.Units),
+			Units:       mapRestoreUnits(restore.Status.Units),
+			Coverage:    restoreCoverage(&restore.Spec),
+			EndTime:     restoreEndTime(&restore.Status),
 		}
 		restoreResponseList = append(restoreResponseList, &restoreResponse)
 	}
@@ -322,13 +340,161 @@ func (s *DefaultBackupService) isDoguListMatching(backupDogus []annotationDogus,
 	return true
 }
 
-func backupStatus(backup *v1.Backup) string {
-	switch backup.Status.Status {
-	case backupStatusCompleted:
-		return backupStatusCompleted
-	case backupStatusFailed:
-		return backupStatusFailed
-	default:
+func isDeleting(backup *v1.Backup) bool {
+	return backup.DeletionTimestamp != nil || meta.IsStatusConditionTrue(backup.Status.Conditions, v1.ConditionDeleting)
+}
+
+func isLegacy(backup *v1.Backup) bool {
+	return len(backup.Status.Units()) == 0 && meta.IsStatusConditionTrue(backup.Status.Conditions, v1.ConditionSucceeded)
+}
+
+func applyLegacyFields(response *pbBackup.BackupResponse) {
+	response.Legacy = true
+	response.Coverage = pbBackup.Coverage_COVERAGE_FULL
+}
+
+// backupBlueprintID falls back to the annotation for backups of the old operator, which have no status.blueprintId.
+func backupBlueprintID(backup *v1.Backup) string {
+	if backup.Status.BlueprintID != "" {
+		return backup.Status.BlueprintID
+	}
+	return backup.GetAnnotations()[blueprintIdAnnotation]
+}
+
+func backupOutcome(backup *v1.Backup) pbBackup.Outcome {
+	if meta.IsStatusConditionTrue(backup.Status.Conditions, v1.ConditionCanceled) {
+		return pbBackup.Outcome_OUTCOME_CANCELED
+	}
+	return outcomeFromUnits(backup.Status.Conditions, backup.Status.Units())
+}
+
+func outcomeFromUnits(conditions []metav1.Condition, units []v1.IdentifiedUnitStatus) pbBackup.Outcome {
+	succeeded := meta.FindStatusCondition(conditions, v1.ConditionSucceeded)
+	if succeeded == nil || succeeded.Status == metav1.ConditionUnknown {
+		return pbBackup.Outcome_OUTCOME_IN_PROGRESS
+	}
+	if succeeded.Status == metav1.ConditionTrue {
+		return pbBackup.Outcome_OUTCOME_SUCCEEDED
+	}
+	for _, unit := range units {
+		if unit.State == v1.UnitStateSucceeded {
+			return pbBackup.Outcome_OUTCOME_PARTIALLY_SUCCEEDED
+		}
+	}
+	return pbBackup.Outcome_OUTCOME_FAILED
+}
+
+func statusFromOutcome(outcome pbBackup.Outcome) string {
+	switch outcome {
+	case pbBackup.Outcome_OUTCOME_IN_PROGRESS:
 		return backupStatusInProgress
+	case pbBackup.Outcome_OUTCOME_SUCCEEDED:
+		return backupStatusCompleted
+	default:
+		return backupStatusFailed
+	}
+}
+
+func backupCoverage(coverage v1.BackupCoverage) pbBackup.Coverage {
+	switch coverage {
+	case v1.BackupCoverageFull:
+		return pbBackup.Coverage_COVERAGE_FULL
+	case v1.BackupCoveragePartial:
+		return pbBackup.Coverage_COVERAGE_PARTIAL
+	default:
+		return pbBackup.Coverage_COVERAGE_UNSPECIFIED
+	}
+}
+
+// mapBackupUnits maps the units in order of the status and adds missing information like the versions.
+func mapBackupUnits(status *v1.BackupStatus) []*pbBackup.BackupUnit {
+	var units []*pbBackup.BackupUnit
+	if status.GlobalConfig != nil {
+		units = append(units, newBackupUnit(pbBackup.UnitType_UNIT_TYPE_GLOBAL_CONFIG, status.GlobalConfig.UnitStatus))
+	}
+	if status.V2Dogus != nil {
+		unit := newBackupUnit(pbBackup.UnitType_UNIT_TYPE_DOGU_V2, status.V2Dogus.UnitStatus)
+		for _, dogu := range status.V2Dogus.Dogus {
+			unit.V2Dogus = append(unit.V2Dogus, &pbBackup.DoguVersion{Name: dogu.Name, Version: dogu.Version})
+		}
+		units = append(units, unit)
+	}
+	for _, dogu := range status.Dogus {
+		unit := newBackupUnit(pbBackup.UnitType_UNIT_TYPE_DOGU, dogu.UnitStatus)
+		unit.DoguName = dogu.Name
+		unit.DoguVersion = dogu.Version
+		units = append(units, unit)
+	}
+	if status.Components != nil {
+		unit := newBackupUnit(pbBackup.UnitType_UNIT_TYPE_COMPONENTS, status.Components.UnitStatus)
+		for _, component := range status.Components.Components {
+			unit.Components = append(unit.Components, &pbBackup.ComponentVersion{Name: component.Name, Version: component.Version})
+		}
+		units = append(units, unit)
+	}
+	return units
+}
+
+func mapRestoreUnits(units []v1.IdentifiedUnitStatus) []*pbBackup.RestoreUnit {
+	var restoreUnits []*pbBackup.RestoreUnit
+	for _, unit := range units {
+		restoreUnits = append(restoreUnits, &pbBackup.RestoreUnit{
+			Type:     unitType(unit.Type),
+			DoguName: unit.Name,
+			State:    unitState(unit.State),
+			Reason:   unit.Reason,
+			Message:  unit.Message,
+		})
+	}
+	return restoreUnits
+}
+
+func restoreCoverage(spec *v1.RestoreSpec) pbBackup.Coverage {
+	ignoreOptionSet := spec.Options != nil && (spec.Options.IgnoreGlobalConfig || spec.Options.IgnoreV2Dogus)
+	if len(spec.ExcludedDogus) > 0 || len(spec.ExcludedComponents) > 0 || ignoreOptionSet {
+		return pbBackup.Coverage_COVERAGE_PARTIAL
+	}
+	return pbBackup.Coverage_COVERAGE_FULL
+}
+
+func restoreEndTime(status *v1.RestoreStatus) string {
+	succeeded := meta.FindStatusCondition(status.Conditions, v1.ConditionSucceeded)
+	if succeeded == nil || succeeded.Status == metav1.ConditionUnknown {
+		return ""
+	}
+	return succeeded.LastTransitionTime.String()
+}
+
+func unitType(unitType v1.UnitType) pbBackup.UnitType {
+	switch unitType {
+	case v1.UnitTypeGlobalConfig:
+		return pbBackup.UnitType_UNIT_TYPE_GLOBAL_CONFIG
+	case v1.UnitTypeDogu:
+		return pbBackup.UnitType_UNIT_TYPE_DOGU
+	case v1.UnitTypeDoguV2:
+		return pbBackup.UnitType_UNIT_TYPE_DOGU_V2
+	case v1.UnitTypeComponents:
+		return pbBackup.UnitType_UNIT_TYPE_COMPONENTS
+	default:
+		return pbBackup.UnitType_UNIT_TYPE_UNSPECIFIED
+	}
+}
+
+func newBackupUnit(unitType pbBackup.UnitType, status v1.UnitStatus) *pbBackup.BackupUnit {
+	return &pbBackup.BackupUnit{Type: unitType, State: unitState(status.State), Reason: status.Reason, Message: status.Message}
+}
+
+func unitState(state v1.UnitState) pbBackup.UnitState {
+	switch state {
+	case v1.UnitStateSucceeded:
+		return pbBackup.UnitState_UNIT_STATE_SUCCEEDED
+	case v1.UnitStateFailed:
+		return pbBackup.UnitState_UNIT_STATE_FAILED
+	case v1.UnitStateMissing:
+		return pbBackup.UnitState_UNIT_STATE_MISSING
+	case v1.UnitStateInconsistent:
+		return pbBackup.UnitState_UNIT_STATE_INCONSISTENT
+	default:
+		return pbBackup.UnitState_UNIT_STATE_UNSPECIFIED
 	}
 }

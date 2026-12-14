@@ -6,7 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Added
+- [#117] Backups and restores are handled unit-based: outcome (incl. partially succeeded), coverage, legacy marker,
+  units with their states, restore id, restore coverage and restore end time added; see `docs/operations/backup_en.md`
+
 ### Changed
+- [#117] Backup `status` and restore `success` are derived from conditions and unit states instead of `status.status`
+- [#117] Listing backups and creating restores work without a Blueprint and without the Blueprint CRD
+- [#117] Backup `blueprint_id` comes from `status.blueprintId`, falling back to the annotation if it is empty
 - [#117] Update k8s-backup-lib to v1.13.0, k8s-component-lib to v1.15.0, ces-control-api, k8s libs, makefiles and Go to 1.27.5
 
 ## [v1.13.0] - 2026-09-21
