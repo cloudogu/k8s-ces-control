@@ -105,6 +105,48 @@ func (s *DefaultBackupService) AllBackups(ctx context.Context, _ *pbBackup.GetAl
 	return &pbBackup.GetAllBackupsResponse{Backups: backups}, nil
 }
 
+// LastSuccessful returns the newest succeeded full or legacy backup, or NotFound if there is none.
+func (s *DefaultBackupService) LastSuccessful(ctx context.Context, _ *pbBackup.LastSuccessfulBackupRequest) (*pbBackup.BackupResponse, error) {
+	list, err := s.backupClient.List(ctx, metav1.ListOptions{})
+	if err != nil {
+		return nil, fmt.Errorf("failed to list backups: %w", err)
+	}
+
+	backup := newestSuccessfulFullBackup(list.Items)
+	if backup == nil {
+		return nil, status.Error(codes.NotFound, "no successful full backup found")
+	}
+
+	blueprint, err := s.systemBlueprint(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	installedDogus, err := s.installedDoguVersions(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	return mapBackup(backup, checkForIncompatibilities(backup, blueprint.Spec.DisplayName, installedDogus)), nil
+}
+
+func newestSuccessfulFullBackup(backups []v1.Backup) *v1.Backup {
+	var newest *v1.Backup
+	for i := range backups {
+		backup := &backups[i]
+		if isDeleting(backup) || backupOutcome(backup) != pbBackup.Outcome_OUTCOME_SUCCEEDED {
+			continue
+		}
+		if backup.Status.BackupCoverage != v1.BackupCoverageFull && !isLegacy(backup) {
+			continue
+		}
+		if newest == nil || backup.Status.CompletionTimestamp.After(newest.Status.CompletionTimestamp.Time) {
+			newest = backup
+		}
+	}
+	return newest
+}
+
 func (s *DefaultBackupService) installedDoguVersions(ctx context.Context) (map[string]string, error) {
 	list, err := s.doguLister.List(ctx, metav1.ListOptions{})
 	if err != nil {

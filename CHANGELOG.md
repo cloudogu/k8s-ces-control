@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - [#117] Backups report whether they are compatible with the system (blueprint ID and installed dogu versions) and why
   not
 - [#117] Restores can be limited to a selection of units
+- [#117] `LastSuccessful` returns the newest succeeded full or legacy backup, `NotFound` if there is none
 
 ### Changed
 - [#117] Backup `status` and restore `success` are derived from conditions and unit states instead of `status.status`
