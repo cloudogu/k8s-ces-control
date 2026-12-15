@@ -7,6 +7,7 @@ import (
 	backupClientV1 "github.com/cloudogu/k8s-backup-lib/client/typed/api/v1"
 	v3 "github.com/cloudogu/k8s-blueprint-lib/v3/api/v3"
 	componentV1 "github.com/cloudogu/k8s-component-lib/api/v1"
+	doguV2 "github.com/cloudogu/k8s-dogu-lib/v2/api/v2"
 	batchv1 "k8s.io/api/batch/v1"
 	v1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -22,6 +23,10 @@ type restoreInterface interface {
 
 type blueprintLister interface {
 	List(ctx context.Context, opts metav1.ListOptions) (*v3.BlueprintList, error)
+}
+
+type doguLister interface {
+	List(ctx context.Context, opts metav1.ListOptions) (*doguV2.DoguList, error)
 }
 
 type backupScheduleClient interface {
