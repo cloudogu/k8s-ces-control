@@ -58,26 +58,26 @@ func checkForInvalidSelections(selection *pbBackup.UnitSelection, available avai
 	return findings
 }
 
-// invertSelection turns the picked units into exclusions.
-func invertSelection(selection *pbBackup.UnitSelection, available availableUnits) (excludedDogus, excludedComponents []string, options *v1.UnitOptions) {
-	// nil selection == full
+// restoreSpec turns the picked units into exclusions of the available ones; a nil selection excludes nothing.
+func restoreSpec(backupName string, selection *pbBackup.UnitSelection, available availableUnits) v1.RestoreSpec {
+	spec := v1.RestoreSpec{BackupName: backupName}
 	if selection == nil {
-		return nil, nil, nil
+		return spec
 	}
 	for _, dogu := range available.dogus {
 		if !slices.Contains(selection.Dogus, dogu) {
-			excludedDogus = append(excludedDogus, dogu)
+			spec.ExcludedDogus = append(spec.ExcludedDogus, dogu)
 		}
 	}
 	for _, component := range available.components {
 		if !slices.Contains(selection.Components, component) {
-			excludedComponents = append(excludedComponents, component)
+			spec.ExcludedComponents = append(spec.ExcludedComponents, component)
 		}
 	}
 	ignoreGlobalConfig := available.globalConfig && !selection.GlobalConfig
 	ignoreV2Dogus := available.v2Dogus && !selection.V2Dogus
 	if ignoreGlobalConfig || ignoreV2Dogus {
-		options = &v1.UnitOptions{IgnoreGlobalConfig: ignoreGlobalConfig, IgnoreV2Dogus: ignoreV2Dogus}
+		spec.Options = &v1.UnitOptions{IgnoreGlobalConfig: ignoreGlobalConfig, IgnoreV2Dogus: ignoreV2Dogus}
 	}
-	return excludedDogus, excludedComponents, options
+	return spec
 }

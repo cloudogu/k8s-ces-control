@@ -880,3 +880,7 @@ func Test_LastSuccessful_listError(t *testing.T) {
 
 	require.ErrorIs(t, err, assert.AnError)
 }
+
+func Test_timestampedName(t *testing.T) {
+	assert.Equal(t, "restore-20261213-103059", timestampedName("restore", time.Date(2026, 12, 13, 10, 30, 59, 0, time.UTC)))
+}

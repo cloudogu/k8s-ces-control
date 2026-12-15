@@ -9,7 +9,6 @@ import (
 
 	pbBackup "github.com/cloudogu/ces-control-api/generated/backup"
 	v1 "github.com/cloudogu/k8s-backup-lib/api/v1"
-	v3 "github.com/cloudogu/k8s-blueprint-lib/v3/api/v3"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	k8sErrors "k8s.io/apimachinery/pkg/api/errors"
@@ -60,10 +59,8 @@ func (s *DefaultBackupService) DeleteBackup(ctx context.Context, req *pbBackup.D
 }
 
 func (s *DefaultBackupService) CreateBackup(ctx context.Context, _ *pbBackup.CreateBackupRequest) (*pbBackup.CreateBackupResponse, error) {
-	timestamp := time.Now().Format("20060102-1504")
-	backupName := fmt.Sprintf("backup-%s", timestamp)
 	backup := &v1.Backup{
-		Name: backupName,
+		Name: timestampedName("backup", time.Now()),
 		Spec: v1.BackupSpec{
 			SyncedFromProvider: false,
 		},
@@ -82,12 +79,7 @@ func (s *DefaultBackupService) AllBackups(ctx context.Context, _ *pbBackup.GetAl
 		return nil, fmt.Errorf("failed to list backups: %w", err)
 	}
 
-	blueprint, err := s.systemBlueprint(ctx)
-	if err != nil {
-		return nil, err
-	}
-
-	installedDogus, err := s.installedDoguVersions(ctx)
+	blueprintID, installedDogus, err := s.systemState(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -98,7 +90,7 @@ func (s *DefaultBackupService) AllBackups(ctx context.Context, _ *pbBackup.GetAl
 		if isDeleting(backup) {
 			continue
 		}
-		reasons := checkForIncompatibilities(backup, blueprint.Spec.DisplayName, installedDogus)
+		reasons := checkForIncompatibilities(backup, blueprintID, installedDogus)
 		backups = append(backups, mapBackup(backup, reasons))
 	}
 	return &pbBackup.GetAllBackupsResponse{Backups: backups}, nil
@@ -116,17 +108,12 @@ func (s *DefaultBackupService) LastSuccessful(ctx context.Context, _ *pbBackup.L
 		return nil, status.Error(codes.NotFound, "no successful full backup found")
 	}
 
-	blueprint, err := s.systemBlueprint(ctx)
+	blueprintID, installedDogus, err := s.systemState(ctx)
 	if err != nil {
 		return nil, err
 	}
 
-	installedDogus, err := s.installedDoguVersions(ctx)
-	if err != nil {
-		return nil, err
-	}
-
-	return mapBackup(backup, checkForIncompatibilities(backup, blueprint.Spec.DisplayName, installedDogus)), nil
+	return mapBackup(backup, checkForIncompatibilities(backup, blueprintID, installedDogus)), nil
 }
 
 func newestSuccessfulFullBackup(backups []v1.Backup) *v1.Backup {
@@ -146,6 +133,19 @@ func newestSuccessfulFullBackup(backups []v1.Backup) *v1.Backup {
 	return newest
 }
 
+// systemState returns blueprintId and installed dogus.
+func (s *DefaultBackupService) systemState(ctx context.Context) (blueprintID string, installedDogus map[string]string, err error) {
+	blueprintID, err = s.systemBlueprintID(ctx)
+	if err != nil {
+		return "", nil, err
+	}
+	installedDogus, err = s.installedDoguVersions(ctx)
+	if err != nil {
+		return "", nil, err
+	}
+	return blueprintID, installedDogus, nil
+}
+
 func (s *DefaultBackupService) installedDoguVersions(ctx context.Context) (map[string]string, error) {
 	list, err := s.doguLister.List(ctx, metav1.ListOptions{})
 	if err != nil {
@@ -158,23 +158,22 @@ func (s *DefaultBackupService) installedDoguVersions(ctx context.Context) (map[s
 	return versions, nil
 }
 
-// systemBlueprint returns the first Blueprint, or an empty one if there is none or the Blueprint CRD is missing.
-func (s *DefaultBackupService) systemBlueprint(ctx context.Context) (*v3.Blueprint, error) {
+// systemBlueprintID returns the first Blueprint's display name, or "" if there is none or the Blueprint CRD is missing.
+func (s *DefaultBackupService) systemBlueprintID(ctx context.Context) (string, error) {
 	list, err := s.blueprintLister.List(ctx, metav1.ListOptions{})
 	if k8sErrors.IsNotFound(err) || meta.IsNoMatchError(err) {
-		return &v3.Blueprint{}, nil
+		return "", nil
 	}
 	if err != nil {
-		return nil, fmt.Errorf("failed to get blueprint: %w", err)
+		return "", fmt.Errorf("failed to get blueprint: %w", err)
 	}
 	if len(list.Items) == 0 {
-		return &v3.Blueprint{}, nil
+		return "", nil
 	}
-	return &list.Items[0], nil
+	return list.Items[0].Spec.DisplayName, nil
 }
 
-// CreateRestore creates a restore of the selected units, or of the whole backup without selection.
-// The restore is only created if the selection is valid and the backup is compatible with the system.
+// CreateRestore creates a restore of the selected units (all without selection) if the selection is valid and the backup compatible.
 func (s *DefaultBackupService) CreateRestore(ctx context.Context, request *pbBackup.CreateRestoreRequest) (*pbBackup.CreateRestoreResponse, error) {
 	backup, err := s.backupClient.Get(ctx, request.BackupId, metav1.GetOptions{})
 	if err != nil {
@@ -187,34 +186,19 @@ func (s *DefaultBackupService) CreateRestore(ctx context.Context, request *pbBac
 		return nil, status.Errorf(codes.InvalidArgument, "invalid selection for backup %s: %s", request.BackupId, strings.Join(invalidSelections, "; "))
 	}
 
-	blueprint, err := s.systemBlueprint(ctx)
+	blueprintID, installedDogus, err := s.systemState(ctx)
 	if err != nil {
 		return nil, err
 	}
 
-	installedDogus, err := s.installedDoguVersions(ctx)
-	if err != nil {
-		return nil, err
-	}
-
-	incompatibilities := checkForIncompatibilities(backup, blueprint.Spec.DisplayName, installedDogus)
+	incompatibilities := checkForIncompatibilities(backup, blueprintID, installedDogus)
 	if len(incompatibilities) > 0 {
 		return nil, status.Errorf(codes.FailedPrecondition, "backup %s is incompatible with the system: %s", request.BackupId, strings.Join(incompatibilities, "; "))
 	}
 
-	excludedDogus, excludedComponents, options := invertSelection(request.Selection, available)
-	timestamp := time.Now().Format("20060102-1504")
-	restoreName := fmt.Sprintf("restore-%s", timestamp)
 	restore := &v1.Restore{
-		TypeMeta: metav1.TypeMeta{},
-		Name:     restoreName,
-		Spec: v1.RestoreSpec{
-			BackupName:         request.BackupId,
-			ExcludedDogus:      excludedDogus,
-			ExcludedComponents: excludedComponents,
-			Options:            options,
-		},
-		Status: v1.RestoreStatus{},
+		Name: timestampedName("restore", time.Now()),
+		Spec: restoreSpec(request.BackupId, request.Selection, available),
 	}
 	_, err = s.restoreClient.Create(ctx, restore, metav1.CreateOptions{})
 	if err != nil {
@@ -222,6 +206,10 @@ func (s *DefaultBackupService) CreateRestore(ctx context.Context, request *pbBac
 	}
 
 	return &pbBackup.CreateRestoreResponse{}, nil
+}
+
+func timestampedName(prefix string, now time.Time) string {
+	return fmt.Sprintf("%s-%s", prefix, now.Format("20060102-150405"))
 }
 
 func (s *DefaultBackupService) AllRestores(ctx context.Context, _ *pbBackup.GetAllRestoresRequest) (*pbBackup.GetAllRestoresResponse, error) {
