@@ -7,7 +7,7 @@ require (
 	github.com/cloudogu/ces-commons-lib v0.3.0
 	github.com/cloudogu/ces-control-api v1.6.1-0.20261215135149-b2eb3de55613
 	github.com/cloudogu/cesapp-lib v0.19.0
-	github.com/cloudogu/k8s-backup-lib v1.13.0
+	github.com/cloudogu/k8s-backup-lib v1.6.1-0.20261215134755-b7f405bcfd76
 	github.com/cloudogu/k8s-blueprint-lib/v3 v3.2.0
 	github.com/cloudogu/k8s-component-lib v1.15.0
 	github.com/cloudogu/k8s-debug-mode-cr-lib v1.1.0

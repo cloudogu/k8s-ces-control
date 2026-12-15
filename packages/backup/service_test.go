@@ -296,30 +296,10 @@ func Test_doguListErrorFails(t *testing.T) {
 }
 
 func Test_getAllRestores(t *testing.T) {
-	backupAnnotations := make(map[string]string)
-	backupAnnotations["backup.cloudogu.com/dogus"] = "[{\"name\": \"hallowelt/bluespice\", \"version\": \"4.5.5-3\"},{\"name\": \"official\", \"version\": \"7.2.6-3\"}]"
-	backupAnnotations["backup.cloudogu.com/blueprintId"] = "all-dogus-sample"
-
 	t.Run("should return all restores", func(t *testing.T) {
 		// given
 		testCtx := t.Context()
 		restoreClientMock := newMockRestoreInterface(t)
-		backupClientMock := newMockBackupInterface(t)
-
-		backupOne := backupV1.Backup{
-			Name:        "backup_one",
-			Annotations: backupAnnotations,
-		}
-
-		backupTwo := backupV1.Backup{
-			Name:        "backup_two",
-			Annotations: backupAnnotations,
-		}
-
-		backupThree := backupV1.Backup{
-			Name:        "backup_three",
-			Annotations: backupAnnotations,
-		}
 
 		restoreOne := backupV1.Restore{
 			Name: "restore_one",
@@ -351,12 +331,7 @@ func Test_getAllRestores(t *testing.T) {
 			Items:    restores,
 		}, nil)
 
-		backupClientMock.EXPECT().Get(testCtx, "backup_one", metav1.GetOptions{}).Return(&backupOne, nil)
-		backupClientMock.EXPECT().Get(testCtx, "backup_two", metav1.GetOptions{}).Return(&backupTwo, nil)
-		backupClientMock.EXPECT().Get(testCtx, "backup_three", metav1.GetOptions{}).Return(&backupThree, nil)
-
 		sut := DefaultBackupService{
-			backupClient:  backupClientMock,
 			restoreClient: restoreClientMock,
 		}
 
@@ -402,38 +377,6 @@ func Test_getAllRestores(t *testing.T) {
 		// then
 		require.NoError(t, err)
 		assert.Equal(t, 0, len(allRestores.Restores))
-	})
-
-	t.Run("should not return error when backup for restore cannot befound", func(t *testing.T) {
-		// given
-		testCtx := t.Context()
-		restoreClientMock := newMockRestoreInterface(t)
-		restoreOne := backupV1.Restore{
-			Name: "restore_one",
-			Spec: backupV1.RestoreSpec{
-				BackupName: "backup_one",
-			},
-		}
-
-		restoreClientMock.EXPECT().List(testCtx, metav1.ListOptions{}).Return(&backupV1.RestoreList{
-			TypeMeta: metav1.TypeMeta{},
-			ListMeta: metav1.ListMeta{},
-			Items:    []backupV1.Restore{restoreOne},
-		}, nil)
-
-		backupClientMock := newMockBackupInterface(t)
-		backupClientMock.EXPECT().Get(testCtx, "backup_one", metav1.GetOptions{}).Return(nil, k8sErrors.NewNotFound(schema.GroupResource{}, "not found"))
-
-		sut := DefaultBackupService{
-			backupClient:  backupClientMock,
-			restoreClient: restoreClientMock,
-		}
-
-		// when
-		allRestores, err := sut.AllRestores(testCtx, &backup.GetAllRestoresRequest{})
-		// then
-		require.NoError(t, err)
-		assert.Equal(t, 1, len(allRestores.Restores))
 	})
 }
 
@@ -808,7 +751,7 @@ func completedAt(hour int) metav1.Time {
 func fullBackup(name string, hour int) backupV1.Backup {
 	return backupV1.Backup{Name: name, Status: backupV1.BackupStatus{
 		Conditions:          []metav1.Condition{condition(backupV1.ConditionSucceeded, metav1.ConditionTrue)},
-		BackupCoverage:      backupV1.BackupCoverageFull,
+		BackupCoverage:      backupV1.CoverageFull,
 		GlobalConfig:        &backupV1.GlobalConfigStatus{UnitStatus: unitStatus(backupV1.UnitStateSucceeded)},
 		CompletionTimestamp: completedAt(hour),
 	}}
@@ -822,7 +765,7 @@ func Test_LastSuccessful(t *testing.T) {
 	canceled := fullBackup("canceled", 12)
 	canceled.Status.Conditions = append(canceled.Status.Conditions, condition(backupV1.ConditionCanceled, metav1.ConditionTrue))
 	selective := fullBackup("selective", 12)
-	selective.Status.BackupCoverage = backupV1.BackupCoveragePartial
+	selective.Status.BackupCoverage = backupV1.CoveragePartial
 	inProgress := fullBackup("in-progress", 12)
 	inProgress.Status.Conditions = nil
 	deletingCondition := fullBackup("deleting-condition", 12)
@@ -879,7 +822,7 @@ type completeBackupView struct {
 
 func Test_LastSuccessful_notFound(t *testing.T) {
 	selective := fullBackup("selective", 12)
-	selective.Status.BackupCoverage = backupV1.BackupCoveragePartial
+	selective.Status.BackupCoverage = backupV1.CoveragePartial
 	inProgress := fullBackup("in-progress", 12)
 	inProgress.Status.Conditions = nil
 

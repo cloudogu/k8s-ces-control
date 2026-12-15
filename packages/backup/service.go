@@ -3,7 +3,6 @@ package backup
 import (
 	"context"
 	"fmt"
-	"log/slog"
 	"strconv"
 	"strings"
 	"time"
@@ -137,7 +136,7 @@ func newestSuccessfulFullBackup(backups []v1.Backup) *v1.Backup {
 		if isDeleting(backup) || backupOutcome(backup) != pbBackup.Outcome_OUTCOME_SUCCEEDED {
 			continue
 		}
-		if backup.Status.BackupCoverage != v1.BackupCoverageFull && !isLegacy(backup) {
+		if backup.Status.BackupCoverage != v1.CoverageFull && !isLegacy(backup) {
 			continue
 		}
 		if newest == nil || backup.Status.CompletionTimestamp.After(newest.Status.CompletionTimestamp.Time) {
@@ -233,15 +232,7 @@ func (s *DefaultBackupService) AllRestores(ctx context.Context, _ *pbBackup.GetA
 
 	restores := make([]*pbBackup.RestoreResponse, 0, len(list.Items))
 	for i := range list.Items {
-		restore := &list.Items[i]
-		backup, err := s.backupClient.Get(ctx, restore.Spec.BackupName, metav1.GetOptions{})
-		if k8sErrors.IsNotFound(err) {
-			slog.Warn(fmt.Sprintf("could not find backup for restore: %v", err))
-			backup = nil
-		} else if err != nil {
-			return nil, fmt.Errorf("failed to get backup for restore %s: %w", restore.Name, err)
-		}
-		restores = append(restores, mapRestore(restore, backup))
+		restores = append(restores, mapRestore(&list.Items[i]))
 	}
 
 	return &pbBackup.GetAllRestoresResponse{Restores: restores}, nil

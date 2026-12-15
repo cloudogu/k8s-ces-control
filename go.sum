@@ -22,8 +22,8 @@ github.com/cloudogu/ces-control-api v1.6.1-0.20261215135149-b2eb3de55613 h1:rbr4
 github.com/cloudogu/ces-control-api v1.6.1-0.20261215135149-b2eb3de55613/go.mod h1:4kKlQppOuNVka0R7Ce+7KBv75c4xgxKOkJTJVXsa6Gs=
 github.com/cloudogu/cesapp-lib v0.19.0 h1:I3sHP2sfXRQZx0k+tRj235XFpRVQh7aKStpqOWyzxQA=
 github.com/cloudogu/cesapp-lib v0.19.0/go.mod h1:Z8Z96gdqTuVs5RzqMgF1d52c2qAIzQxaVFMwuYHIeiU=
-github.com/cloudogu/k8s-backup-lib v1.13.0 h1:SGJ3uoy3JhUwyybuSW1EDrF2mzN5uSXP+y84vkKFoDY=
-github.com/cloudogu/k8s-backup-lib v1.13.0/go.mod h1:Q0E9dN+bNExCIRrq6PFnedY7wnPbw3mGNoHnryzec0o=
+github.com/cloudogu/k8s-backup-lib v1.6.1-0.20261215134755-b7f405bcfd76 h1:KrSw2+js/+u0EHoySTeyzfRodkX4ApUY9vb7kAXwtt0=
+github.com/cloudogu/k8s-backup-lib v1.6.1-0.20261215134755-b7f405bcfd76/go.mod h1:Q0E9dN+bNExCIRrq6PFnedY7wnPbw3mGNoHnryzec0o=
 github.com/cloudogu/k8s-blueprint-lib/v3 v3.2.0 h1:7J/1X+qjrMi2bVOl6Hcl3Vja/RWUcJZrBruFSG7mNLY=
 github.com/cloudogu/k8s-blueprint-lib/v3 v3.2.0/go.mod h1:3E1iLra8//8+kCwBjuDi6b0iwtNoArYfOIYnzNXSFMQ=
 github.com/cloudogu/k8s-component-lib v1.15.0 h1:xfwwnMdNPOcADBex0ZRTPF/JdWxHJyvlUrUeZamRISc=

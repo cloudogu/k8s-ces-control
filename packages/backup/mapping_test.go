@@ -10,9 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	k8sErrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/runtime/schema"
 )
 
 func condition(conditionType string, status metav1.ConditionStatus) metav1.Condition {
@@ -88,7 +86,7 @@ func Test_AllBackups_mapping(t *testing.T) {
 				ObjectMeta: metav1.ObjectMeta{Annotations: legacyAnnotations},
 				Status: backupV1.BackupStatus{
 					Conditions:     []metav1.Condition{succeeded},
-					BackupCoverage: backupV1.BackupCoverageFull,
+					BackupCoverage: backupV1.CoverageFull,
 					BlueprintID:    "unit-blueprint",
 					GlobalConfig:   &backupV1.GlobalConfigStatus{UnitStatus: unitStatus(backupV1.UnitStateSucceeded), FQDN: "ces.local", Domain: "local"},
 				},
@@ -101,7 +99,7 @@ func Test_AllBackups_mapping(t *testing.T) {
 			name: "Succeeded=False with a succeeded unit is partially succeeded",
 			backup: backupV1.Backup{Status: backupV1.BackupStatus{
 				Conditions:     []metav1.Condition{failed},
-				BackupCoverage: backupV1.BackupCoveragePartial,
+				BackupCoverage: backupV1.CoveragePartial,
 				GlobalConfig:   &backupV1.GlobalConfigStatus{UnitStatus: unitStatus(backupV1.UnitStateSucceeded)},
 				Components:     &backupV1.ComponentsUnitStatus{UnitStatus: unitStatus(backupV1.UnitStateFailed)},
 			}},
@@ -248,123 +246,89 @@ type restoreView struct {
 func Test_AllRestores_mapping(t *testing.T) {
 	succeeded := condition(backupV1.ConditionSucceeded, metav1.ConditionTrue)
 	failed := condition(backupV1.ConditionSucceeded, metav1.ConditionFalse)
-	legacyBackup := &backupV1.Backup{
-		Annotations: map[string]string{blueprintIdAnnotation: "legacy-blueprint"},
-		Status:      backupV1.BackupStatus{Conditions: []metav1.Condition{succeeded}}, // no units
-	}
-	unitBackup := &backupV1.Backup{Status: backupV1.BackupStatus{
-		Conditions:   []metav1.Condition{succeeded},
-		BlueprintID:  "unit-blueprint",
-		GlobalConfig: &backupV1.GlobalConfigStatus{UnitStatus: unitStatus(backupV1.UnitStateSucceeded)},
-	}}
-	ignoreV2Dogus := &backupV1.UnitOptions{IgnoreV2Dogus: true}
 
 	tests := []struct {
 		name    string
 		restore backupV1.Restore
-		backup  *backupV1.Backup
 		want    restoreView
 	}{
 		{
 			name:    "Succeeded missing is in progress",
 			restore: backupV1.Restore{},
-			backup:  legacyBackup,
-			want:    restoreView{outcome: backup.Outcome_OUTCOME_IN_PROGRESS, coverage: backup.Coverage_COVERAGE_FULL, blueprintId: "legacy-blueprint"},
+			want:    restoreView{outcome: backup.Outcome_OUTCOME_IN_PROGRESS},
 		},
 		{
 			name: "Succeeded Unknown is in progress",
 			restore: backupV1.Restore{Status: backupV1.RestoreStatus{Conditions: []metav1.Condition{
 				condition(backupV1.ConditionSucceeded, metav1.ConditionUnknown),
 			}}},
-			backup: legacyBackup,
-			want:   restoreView{outcome: backup.Outcome_OUTCOME_IN_PROGRESS, coverage: backup.Coverage_COVERAGE_FULL, blueprintId: "legacy-blueprint"},
+			want: restoreView{outcome: backup.Outcome_OUTCOME_IN_PROGRESS},
 		},
 		{
 			name:    "no units and Succeeded=True is succeeded",
 			restore: backupV1.Restore{Status: backupV1.RestoreStatus{Conditions: []metav1.Condition{succeeded}}},
-			backup:  legacyBackup,
-			want: restoreView{success: true, outcome: backup.Outcome_OUTCOME_SUCCEEDED, coverage: backup.Coverage_COVERAGE_FULL,
-				endTime: transitionTime.String(), blueprintId: "legacy-blueprint"},
+			want:    restoreView{success: true, outcome: backup.Outcome_OUTCOME_SUCCEEDED, endTime: transitionTime.String()},
 		},
 		{
 			name:    "rejected before planning has no units and is failed",
 			restore: backupV1.Restore{Status: backupV1.RestoreStatus{Conditions: []metav1.Condition{failed}}},
-			backup:  unitBackup,
-			want: restoreView{outcome: backup.Outcome_OUTCOME_FAILED, coverage: backup.Coverage_COVERAGE_FULL,
-				endTime: transitionTime.String(), blueprintId: "unit-blueprint"},
+			want:    restoreView{outcome: backup.Outcome_OUTCOME_FAILED, endTime: transitionTime.String()},
+		},
+		{
+			name: "coverage and blueprint ID from status",
+			restore: backupV1.Restore{Status: backupV1.RestoreStatus{
+				RestoreCoverage: backupV1.CoveragePartial,
+				BackupCoverage:  backupV1.CoverageFull,
+				BlueprintID:     "unit-blueprint",
+			}},
+			want: restoreView{outcome: backup.Outcome_OUTCOME_IN_PROGRESS, coverage: backup.Coverage_COVERAGE_PARTIAL, blueprintId: "unit-blueprint"},
 		},
 		{
 			name: "Succeeded=False with a succeeded unit is partially succeeded",
 			restore: backupV1.Restore{Status: backupV1.RestoreStatus{
-				Conditions: []metav1.Condition{failed},
-				Units: []backupV1.IdentifiedUnitStatus{
-					{Type: backupV1.UnitTypeGlobalConfig, UnitStatus: unitStatus(backupV1.UnitStateSucceeded)},
-					{Type: backupV1.UnitTypeDogu, Name: "cas",
-						State: backupV1.UnitStateFailed, Reason: "Error", Message: "restore failed"},
+				Conditions:      []metav1.Condition{failed},
+				RestoreCoverage: backupV1.CoverageFull,
+				UnitsStatus: backupV1.UnitsStatus{
+					GlobalConfig: &backupV1.GlobalConfigStatus{UnitStatus: unitStatus(backupV1.UnitStateSucceeded)},
+					Dogus: []backupV1.DoguUnitStatus{{Name: "cas", Version: "7.0.0-1",
+						State: backupV1.UnitStateFailed, Reason: "Error", Message: "restore failed"}},
 				},
 			}},
-			backup: unitBackup,
 			want: restoreView{outcome: backup.Outcome_OUTCOME_PARTIALLY_SUCCEEDED, coverage: backup.Coverage_COVERAGE_FULL,
-				endTime: transitionTime.String(), blueprintId: "unit-blueprint", units: []*backup.RestoreUnit{
+				endTime: transitionTime.String(), units: []*backup.RestoreUnit{
 					{Type: backup.UnitType_UNIT_TYPE_GLOBAL_CONFIG, State: backup.UnitState_UNIT_STATE_SUCCEEDED},
-					{Type: backup.UnitType_UNIT_TYPE_DOGU, DoguName: "cas", State: backup.UnitState_UNIT_STATE_FAILED, Reason: "Error", Message: "restore failed"},
+					{Type: backup.UnitType_UNIT_TYPE_DOGU, DoguName: "cas", DoguVersion: "7.0.0-1", State: backup.UnitState_UNIT_STATE_FAILED, Reason: "Error", Message: "restore failed"},
 				}},
 		},
 		{
-			name: "units of all four types are mapped in status order",
+			name: "units of all four types are mapped in status order with versions",
 			restore: backupV1.Restore{Status: backupV1.RestoreStatus{
 				Conditions: []metav1.Condition{failed},
-				Units: []backupV1.IdentifiedUnitStatus{
-					{Type: backupV1.UnitTypeComponents, UnitStatus: unitStatus(backupV1.UnitStateMissing)},
-					{Type: backupV1.UnitTypeDoguV2, UnitStatus: unitStatus(backupV1.UnitStateInconsistent)},
-					{Type: backupV1.UnitTypeDogu, Name: "ldap"},
-					{Type: backupV1.UnitTypeGlobalConfig, UnitStatus: unitStatus(backupV1.UnitStateFailed)},
+				UnitsStatus: backupV1.UnitsStatus{
+					GlobalConfig: &backupV1.GlobalConfigStatus{UnitStatus: unitStatus(backupV1.UnitStateFailed)},
+					V2Dogus: &backupV1.V2DogusUnitStatus{
+						UnitStatus: unitStatus(backupV1.UnitStateMissing),
+						Dogus:      []backupV1.DoguVersion{{Name: "redmine", Version: "5.1.0-1"}},
+					},
+					Dogus: []backupV1.DoguUnitStatus{{Name: "ldap", Version: "2.6.0-1"}},
+					Components: &backupV1.ComponentsUnitStatus{
+						UnitStatus: unitStatus(backupV1.UnitStateFailed),
+						Components: []backupV1.ComponentVersion{{Name: "k8s-loki", Version: "3.0.0-1"}},
+					},
 				},
 			}},
-			backup: unitBackup,
-			want: restoreView{outcome: backup.Outcome_OUTCOME_FAILED, coverage: backup.Coverage_COVERAGE_FULL,
-				endTime: transitionTime.String(), blueprintId: "unit-blueprint", units: []*backup.RestoreUnit{
-					{Type: backup.UnitType_UNIT_TYPE_COMPONENTS, State: backup.UnitState_UNIT_STATE_MISSING},
-					{Type: backup.UnitType_UNIT_TYPE_DOGU_V2, State: backup.UnitState_UNIT_STATE_INCONSISTENT},
-					{Type: backup.UnitType_UNIT_TYPE_DOGU, DoguName: "ldap", State: backup.UnitState_UNIT_STATE_UNSPECIFIED},
-					{Type: backup.UnitType_UNIT_TYPE_GLOBAL_CONFIG, State: backup.UnitState_UNIT_STATE_FAILED},
-				}},
-		},
-		{
-			name:    "excluded dogu is partial",
-			restore: backupV1.Restore{Spec: backupV1.RestoreSpec{ExcludedDogus: []string{"cas"}}},
-			backup:  unitBackup,
-			want:    restoreView{outcome: backup.Outcome_OUTCOME_IN_PROGRESS, coverage: backup.Coverage_COVERAGE_PARTIAL, blueprintId: "unit-blueprint"},
-		},
-		{
-			name:    "excluded component is partial",
-			restore: backupV1.Restore{Spec: backupV1.RestoreSpec{ExcludedComponents: []string{"k8s-loki"}}},
-			backup:  unitBackup,
-			want:    restoreView{outcome: backup.Outcome_OUTCOME_IN_PROGRESS, coverage: backup.Coverage_COVERAGE_PARTIAL, blueprintId: "unit-blueprint"},
-		},
-		{
-			name:    "option ignoreV2Dogus is partial",
-			restore: backupV1.Restore{Spec: backupV1.RestoreSpec{Options: ignoreV2Dogus}},
-			backup:  unitBackup,
-			want:    restoreView{outcome: backup.Outcome_OUTCOME_IN_PROGRESS, coverage: backup.Coverage_COVERAGE_PARTIAL, blueprintId: "unit-blueprint"},
-		},
-		{
-			name:    "option ignoreGlobalConfig is partial",
-			restore: backupV1.Restore{Spec: backupV1.RestoreSpec{Options: &backupV1.UnitOptions{IgnoreGlobalConfig: true}}},
-			backup:  unitBackup,
-			want:    restoreView{outcome: backup.Outcome_OUTCOME_IN_PROGRESS, coverage: backup.Coverage_COVERAGE_PARTIAL, blueprintId: "unit-blueprint"},
-		},
-		{
-			name:    "options without a set flag and empty exclusions are full",
-			restore: backupV1.Restore{Spec: backupV1.RestoreSpec{Options: &backupV1.UnitOptions{}, ExcludedDogus: []string{}}},
-			backup:  unitBackup,
-			want:    restoreView{outcome: backup.Outcome_OUTCOME_IN_PROGRESS, coverage: backup.Coverage_COVERAGE_FULL, blueprintId: "unit-blueprint"},
-		},
-		{
-			name:    "referenced backup gone has empty blueprint ID",
-			restore: backupV1.Restore{Status: backupV1.RestoreStatus{Conditions: []metav1.Condition{succeeded}}},
-			want: restoreView{success: true, outcome: backup.Outcome_OUTCOME_SUCCEEDED, coverage: backup.Coverage_COVERAGE_FULL,
-				endTime: transitionTime.String()},
+			want: restoreView{outcome: backup.Outcome_OUTCOME_FAILED, endTime: transitionTime.String(), units: []*backup.RestoreUnit{
+				{Type: backup.UnitType_UNIT_TYPE_GLOBAL_CONFIG, State: backup.UnitState_UNIT_STATE_FAILED},
+				{
+					Type: backup.UnitType_UNIT_TYPE_DOGU_V2, State: backup.UnitState_UNIT_STATE_MISSING,
+					V2Dogus: []*backup.DoguVersion{{Name: "redmine", Version: "5.1.0-1"}},
+				},
+				{Type: backup.UnitType_UNIT_TYPE_DOGU, DoguName: "ldap", DoguVersion: "2.6.0-1", State: backup.UnitState_UNIT_STATE_UNSPECIFIED},
+				{
+					Type: backup.UnitType_UNIT_TYPE_COMPONENTS, State: backup.UnitState_UNIT_STATE_FAILED,
+					Components: []*backup.ComponentVersion{{Name: "k8s-loki", Version: "3.0.0-1"}},
+				},
+			}},
 		},
 	}
 	for _, tt := range tests {
@@ -374,13 +338,7 @@ func Test_AllRestores_mapping(t *testing.T) {
 			tt.restore.Spec.BackupName = "backup-20261213-1000"
 			restoreClientMock := newMockRestoreInterface(t)
 			restoreClientMock.EXPECT().List(testCtx, metav1.ListOptions{}).Return(&backupV1.RestoreList{Items: []backupV1.Restore{tt.restore}}, nil)
-			backupClientMock := newMockBackupInterface(t)
-			if tt.backup != nil {
-				backupClientMock.EXPECT().Get(testCtx, "backup-20261213-1000", metav1.GetOptions{}).Return(tt.backup, nil)
-			} else {
-				backupClientMock.EXPECT().Get(testCtx, "backup-20261213-1000", metav1.GetOptions{}).Return(nil, k8sErrors.NewNotFound(schema.GroupResource{}, "backup-20261213-1000"))
-			}
-			sut := DefaultBackupService{backupClient: backupClientMock, restoreClient: restoreClientMock}
+			sut := DefaultBackupService{restoreClient: restoreClientMock}
 
 			got, err := sut.AllRestores(testCtx, &backup.GetAllRestoresRequest{})
 
