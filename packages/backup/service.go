@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -124,12 +125,18 @@ func (s *DefaultBackupService) systemBlueprint(ctx context.Context) (*v3.Bluepri
 	return &list.Items[0], nil
 }
 
-// CreateRestore creates a restore for the given backup.
-// The restore is only created if the backup is compatible with the system.
+// CreateRestore creates a restore of the selected units, or of the whole backup without selection.
+// The restore is only created if the selection is valid and the backup is compatible with the system.
 func (s *DefaultBackupService) CreateRestore(ctx context.Context, request *pbBackup.CreateRestoreRequest) (*pbBackup.CreateRestoreResponse, error) {
 	backup, err := s.backupClient.Get(ctx, request.BackupId, metav1.GetOptions{})
 	if err != nil {
 		return nil, fmt.Errorf("failed to get backup: %w", err)
+	}
+
+	available := backupAvailableUnits(&backup.Status)
+	invalidSelections := checkForInvalidSelections(request.Selection, available)
+	if len(invalidSelections) > 0 {
+		return nil, status.Errorf(codes.InvalidArgument, "invalid selection for backup %s: %s", request.BackupId, strings.Join(invalidSelections, "; "))
 	}
 
 	blueprint, err := s.systemBlueprint(ctx)
@@ -142,11 +149,12 @@ func (s *DefaultBackupService) CreateRestore(ctx context.Context, request *pbBac
 		return nil, err
 	}
 
-	reasons := incompatibilityReasons(backup, blueprint.Spec.DisplayName, installedDogus)
-	if len(reasons) > 0 {
-		return nil, status.Errorf(codes.FailedPrecondition, "backup %s is incompatible with the system: %s", request.BackupId, strings.Join(reasons, "; "))
+	incompatibilities := checkForIncompatibilities(backup, blueprint.Spec.DisplayName, installedDogus)
+	if len(incompatibilities) > 0 {
+		return nil, status.Errorf(codes.FailedPrecondition, "backup %s is incompatible with the system: %s", request.BackupId, strings.Join(incompatibilities, "; "))
 	}
 
+	excludedDogus, excludedComponents, options := invertSelection(request.Selection, available)
 	timestamp := time.Now().Format("20060102-1504")
 	restoreName := fmt.Sprintf("restore-%s", timestamp)
 	restore := &v1.Restore{
@@ -154,9 +162,9 @@ func (s *DefaultBackupService) CreateRestore(ctx context.Context, request *pbBac
 		Name:     restoreName,
 		Spec: v1.RestoreSpec{
 			BackupName:         request.BackupId,
-			ExcludedDogus:      request.ExcludedDogus,
-			ExcludedComponents: request.ExcludedComponents,
-			Options:            restoreOptions(request),
+			ExcludedDogus:      excludedDogus,
+			ExcludedComponents: excludedComponents,
+			Options:            options,
 		},
 		Status: v1.RestoreStatus{},
 	}
@@ -168,11 +176,78 @@ func (s *DefaultBackupService) CreateRestore(ctx context.Context, request *pbBac
 	return &pbBackup.CreateRestoreResponse{}, nil
 }
 
-func restoreOptions(request *pbBackup.CreateRestoreRequest) *v1.UnitOptions {
-	if !request.IgnoreGlobalConfig && !request.IgnoreV2Dogus {
+// availableUnits are the units a selection can pick from.
+type availableUnits struct {
+	dogus        []string
+	components   []string
+	globalConfig bool
+	v2Dogus      bool
+}
+
+func backupAvailableUnits(status *v1.BackupStatus) availableUnits {
+	available := availableUnits{globalConfig: status.GlobalConfig != nil, v2Dogus: status.V2Dogus != nil}
+	for _, dogu := range status.Dogus {
+		available.dogus = append(available.dogus, dogu.Name)
+	}
+	if status.Components != nil {
+		for _, component := range status.Components.Components {
+			available.components = append(available.components, component.Name)
+		}
+	}
+	return available
+}
+
+// checkForInvalidSelections lists why the selection cannot be applied; empty means valid or no selection.
+func checkForInvalidSelections(selection *pbBackup.UnitSelection, available availableUnits) []string {
+	if selection == nil {
 		return nil
 	}
-	return &v1.UnitOptions{IgnoreGlobalConfig: request.IgnoreGlobalConfig, IgnoreV2Dogus: request.IgnoreV2Dogus}
+	if len(selection.Dogus) == 0 && len(selection.Components) == 0 && !selection.GlobalConfig && !selection.V2Dogus {
+		return []string{"selection is empty"}
+	}
+
+	var findings []string
+	for _, dogu := range selection.Dogus {
+		if !slices.Contains(available.dogus, dogu) {
+			findings = append(findings, fmt.Sprintf("dogu %s: not in the backup", dogu))
+		}
+	}
+	for _, component := range selection.Components {
+		if !slices.Contains(available.components, component) {
+			findings = append(findings, fmt.Sprintf("component %s: not in the backup", component))
+		}
+	}
+	if selection.GlobalConfig && !available.globalConfig {
+		findings = append(findings, "global config: not in the backup")
+	}
+	if selection.V2Dogus && !available.v2Dogus {
+		findings = append(findings, "V2 dogus: not in the backup")
+	}
+	return findings
+}
+
+// invertSelection turns the picked units into exclusions.
+func invertSelection(selection *pbBackup.UnitSelection, available availableUnits) (excludedDogus, excludedComponents []string, options *v1.UnitOptions) {
+	// nil selection == full
+	if selection == nil {
+		return nil, nil, nil
+	}
+	for _, dogu := range available.dogus {
+		if !slices.Contains(selection.Dogus, dogu) {
+			excludedDogus = append(excludedDogus, dogu)
+		}
+	}
+	for _, component := range available.components {
+		if !slices.Contains(selection.Components, component) {
+			excludedComponents = append(excludedComponents, component)
+		}
+	}
+	ignoreGlobalConfig := available.globalConfig && !selection.GlobalConfig
+	ignoreV2Dogus := available.v2Dogus && !selection.V2Dogus
+	if ignoreGlobalConfig || ignoreV2Dogus {
+		options = &v1.UnitOptions{IgnoreGlobalConfig: ignoreGlobalConfig, IgnoreV2Dogus: ignoreV2Dogus}
+	}
+	return excludedDogus, excludedComponents, options
 }
 
 func (s *DefaultBackupService) AllRestores(ctx context.Context, _ *pbBackup.GetAllRestoresRequest) (*pbBackup.GetAllRestoresResponse, error) {
@@ -196,7 +271,7 @@ func (s *DefaultBackupService) mapBackups(backupList *v1.BackupList, systemBluep
 		if isDeleting(backup) {
 			continue
 		}
-		reasons := incompatibilityReasons(backup, systemBlueprintID, installedDogus)
+		reasons := checkForIncompatibilities(backup, systemBlueprintID, installedDogus)
 		compatible := len(reasons) == 0
 		outcome := backupOutcome(backup)
 		backupResponse := pbBackup.BackupResponse{
@@ -320,8 +395,8 @@ func (s *DefaultBackupService) GetRetentionPolicy(ctx context.Context, _ *pbBack
 	return &pbBackup.GetRetentionPolicyResponse{Policy: retentionPolicy}, nil
 }
 
-// incompatibilityReasons lists why restoring the backup would roll back versions; empty means compatible.
-func incompatibilityReasons(backup *v1.Backup, systemBlueprintID string, installedDogus map[string]string) []string {
+// checkForIncompatibilities lists why restoring the backup would roll back versions; empty means compatible.
+func checkForIncompatibilities(backup *v1.Backup, systemBlueprintID string, installedDogus map[string]string) []string {
 	reasons := blueprintIDReasons(backupBlueprintID(backup), systemBlueprintID)
 	// dogu check would always fail for absent dogus on legacy backups, so we only check blueprint
 	if isLegacy(backup) {

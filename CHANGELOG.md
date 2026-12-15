@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   units with their states, restore id, restore coverage and restore end time added; see `docs/operations/backup_en.md`
 - [#117] Backups report whether they are compatible with the system (blueprint ID and installed dogu versions) and why
   not
-- [#117] Restores can exclude dogus and components and ignore the global config or the V2 dogus
+- [#117] Restores can be limited to a selection of units
 
 ### Changed
 - [#117] Backup `status` and restore `success` are derived from conditions and unit states instead of `status.status`
