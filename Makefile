@@ -13,6 +13,7 @@ SHELL = /usr/bin/env bash -o pipefail
 IMAGE?=cloudogu/${ARTIFACT_ID}:${VERSION}
 
 MAKEFILES_VERSION=11.5.0
+LINT_VERSION=v2.16.0
 .DEFAULT_GOAL:=default
 GENERATION_TARGET_DIR=generated
 GENERATION_SOURCE_DIR=grpc-protobuf

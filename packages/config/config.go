@@ -143,11 +143,12 @@ func configureCurrentStage() error {
 		return nil
 	}
 
-	if stage == stageProduction {
+	switch stage {
+	case stageProduction:
 		logrus.Infoln("Using stage [production].")
-	} else if stage == stageDevelopment {
+	case stageDevelopment:
 		logrus.Warningf("Using stage [development]. This is not recommended for production systems!")
-	} else {
+	default:
 		return fmt.Errorf("found invalid value [%s] for environment variable [%s], only the values [production, development] are valid values", stage, stagingEnvironmentVariable)
 	}
 

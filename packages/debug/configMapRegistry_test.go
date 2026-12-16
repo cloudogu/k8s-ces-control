@@ -3,6 +3,9 @@ package debug
 import (
 	"context"
 	"fmt"
+	"testing"
+	"time"
+
 	"github.com/cloudogu/k8s-registry-lib/repository"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -11,15 +14,12 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/apimachinery/pkg/util/wait"
-	"testing"
-	"time"
 )
 
 const testNamespace = "ecosystem"
 
 var (
-	testCtx               = context.TODO()
-	noInheritedTestCtx, _ = noInheritCancel(testCtx)
+	testCtx = context.TODO()
 )
 
 func TestNewConfigMapDebugModeRegistry(t *testing.T) {

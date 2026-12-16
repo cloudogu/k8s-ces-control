@@ -65,10 +65,9 @@ func Test_registerServices(tt *testing.T) {
 		coreV1Mock.EXPECT().ConfigMaps(config.CurrentNamespace).Return(configMapInterfaceMock)
 
 		// when
-		err := registerServices(clientSetMock, mockGrpcServerRegistrar)
+		registerServices(clientSetMock, mockGrpcServerRegistrar)
 
 		// then
-		require.NoError(t, err)
 		assert.Equal(t, 7, len(mockGrpcServerRegistrar.registeredServices))
 		assert.Contains(t, mockGrpcServerRegistrar.registeredServices, "logging.DoguLogMessages")
 		assert.Contains(t, mockGrpcServerRegistrar.registeredServices, "doguAdministration.DoguAdministration")
