@@ -17,22 +17,17 @@ import (
 
 type defaultDebugModeService struct {
 	pbMaintenance.UnimplementedDebugModeServer
-	debugModeClient   debugModeInterface
-	debugModeRegistry debugModeRegistry
-	doguInterActor    doguInterActor
+	debugModeClient debugModeInterface
 }
 
 // NewDebugModeService returns an instance of debugModeService.
-func NewDebugModeService(debugMode debugModeInterface, doguInterActor doguInterActor, doguConfigRepository doguConfigRepository, doguDescriptorGetter doguDescriptorGetter, clusterClient clusterClientSet, namespace string) *defaultDebugModeService {
-	cmDebugModeRegistry := NewConfigMapDebugModeRegistry(doguConfigRepository, doguDescriptorGetter, clusterClient, namespace)
+func NewDebugModeService(debugMode debugModeInterface) *defaultDebugModeService {
 	return &defaultDebugModeService{
-		debugModeClient:   debugMode,
-		debugModeRegistry: cmDebugModeRegistry,
-		doguInterActor:    doguInterActor,
+		debugModeClient: debugMode,
 	}
 }
 
-// Enable enables the debug mode, sets dogu log level to debug and restarts all dogus.
+// Enable enables the debug mode by creating or updating the DebugMode resource with a deactivation timestamp.
 func (s *defaultDebugModeService) Enable(ctx context.Context, req *pbMaintenance.ToggleDebugModeRequest) (*types.BasicResponse, error) {
 	logrus.Info("Starting to enable debug-mode...")
 
@@ -72,7 +67,7 @@ func (s *defaultDebugModeService) Enable(ctx context.Context, req *pbMaintenance
 	return &types.BasicResponse{}, nil
 }
 
-// Disable returns an error because the method is unimplemented.
+// Disable disables the debug mode by setting the deactivation timestamp of the DebugMode resource to now.
 func (s *defaultDebugModeService) Disable(ctx context.Context, _ *pbMaintenance.ToggleDebugModeRequest) (*types.BasicResponse, error) {
 	logrus.Info("Starting to disable debug-mode...")
 
@@ -91,7 +86,7 @@ func (s *defaultDebugModeService) Disable(ctx context.Context, _ *pbMaintenance.
 	return &types.BasicResponse{}, nil
 }
 
-// Status return an error because the method is unimplemented.
+// Status returns whether the debug mode is enabled, when it will be disabled and a possible error message.
 func (s *defaultDebugModeService) Status(ctx context.Context, _ *types.BasicRequest) (result *pbMaintenance.DebugModeStatusResponse, e error) {
 	debugMode, err := s.debugModeClient.Get(ctx, "debug-mode", metav1.GetOptions{})
 
