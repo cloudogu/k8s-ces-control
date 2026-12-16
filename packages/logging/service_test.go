@@ -27,7 +27,7 @@ func TestNewLoggingService(t *testing.T) {
 		llp := &LokiLogProvider{}
 
 		// when
-		sut := NewLoggingService(llp, newMockDoguConfigRepository(t), newMockDoguRestarter(t), newMockDoguDescriptionGetter(t), newMockDoguGetter(t))
+		sut := NewLoggingService(llp, newMockDoguConfigRepository(t), newMockDoguRestarter(t), newMockDoguDescriptorGetter(t), newMockDoguGetter(t))
 
 		// then
 		require.NotNil(t, sut)
@@ -163,7 +163,7 @@ func Test_GetForDogu(t *testing.T) {
 		mockedDoguLogServer := newMockDoguLogMessagesServer(t)
 		mockedDoguConfigRepository := newMockDoguConfigRepository(t)
 		mockedDoguRestarter := newMockDoguRestarter(t)
-		mockedDescriptionGetter := newMockDoguDescriptionGetter(t)
+		mockedDescriptionGetter := newMockDoguDescriptorGetter(t)
 		mockedDoguGetter := newMockDoguGetter(t)
 
 		logLines := []logLine{
@@ -196,7 +196,7 @@ func Test_QueryForDogu(t *testing.T) {
 		mockedDoguLogServer := newMockDoguLogMessagesQueryServer(t)
 		mockedDoguConfigRepository := newMockDoguConfigRepository(t)
 		mockedDoguRestarter := newMockDoguRestarter(t)
-		mockedDescriptionGetter := newMockDoguDescriptionGetter(t)
+		mockedDescriptionGetter := newMockDoguDescriptorGetter(t)
 		mockedDoguGetter := newMockDoguGetter(t)
 
 		start := time.Unix(1711616504, 0).UTC()
@@ -235,7 +235,7 @@ func Test_QueryForDogu(t *testing.T) {
 		mockedDoguLogServer := newMockDoguLogMessagesQueryServer(t)
 		mockedDoguConfigRepository := newMockDoguConfigRepository(t)
 		mockedDoguRestarter := newMockDoguRestarter(t)
-		mockedDescriptionGetter := newMockDoguDescriptionGetter(t)
+		mockedDescriptionGetter := newMockDoguDescriptorGetter(t)
 		mockedDoguGetter := newMockDoguGetter(t)
 
 		logLines := []logLine{
@@ -270,7 +270,7 @@ func Test_QueryForDogu(t *testing.T) {
 		mockedDoguLogServer := newMockDoguLogMessagesQueryServer(t)
 		mockedDoguConfigRepository := newMockDoguConfigRepository(t)
 		mockedDoguRestarter := newMockDoguRestarter(t)
-		mockedDescriptionGetter := newMockDoguDescriptionGetter(t)
+		mockedDescriptionGetter := newMockDoguDescriptorGetter(t)
 		mockedDoguGetter := newMockDoguGetter(t)
 
 		sut := NewLoggingService(mockedLogProvider, mockedDoguConfigRepository, mockedDoguRestarter, mockedDescriptionGetter, mockedDoguGetter)
@@ -292,7 +292,7 @@ func Test_QueryForDogu(t *testing.T) {
 		mockedDoguLogServer := newMockDoguLogMessagesQueryServer(t)
 		mockedDoguConfigRepository := newMockDoguConfigRepository(t)
 		mockedDoguRestarter := newMockDoguRestarter(t)
-		mockedDescriptionGetter := newMockDoguDescriptionGetter(t)
+		mockedDescriptionGetter := newMockDoguDescriptorGetter(t)
 		mockedDoguGetter := newMockDoguGetter(t)
 
 		start := time.Unix(1711616504, 0).UTC()
@@ -323,7 +323,7 @@ func Test_QueryForDogu(t *testing.T) {
 		mockedDoguLogServer := newMockDoguLogMessagesQueryServer(t)
 		mockedDoguConfigRepository := newMockDoguConfigRepository(t)
 		mockedDoguRestarter := newMockDoguRestarter(t)
-		mockedDescriptionGetter := newMockDoguDescriptionGetter(t)
+		mockedDescriptionGetter := newMockDoguDescriptorGetter(t)
 		mockedDoguGetter := newMockDoguGetter(t)
 
 		start := time.Unix(1711616504, 0).UTC()
@@ -427,7 +427,7 @@ func TestLoggingService_SetLogLevel(t *testing.T) {
 			mockedLogProvider := newMockLogProvider(t)
 			mockedDoguConfigRepository := newMockDoguConfigRepository(t)
 			mockedDoguRestarter := newMockDoguRestarter(t)
-			mockedDescriptionGetter := newMockDoguDescriptionGetter(t)
+			mockedDescriptionGetter := newMockDoguDescriptorGetter(t)
 			mockedDoguGetter := newMockDoguGetter(t)
 
 			if tc.xResponse {
@@ -467,7 +467,7 @@ func TestLoggingService_SetLogLevel(t *testing.T) {
 		mockedLogProvider := newMockLogProvider(t)
 		mockedDoguConfigRepository := newMockDoguConfigRepository(t)
 		mockedDoguRestarter := newMockDoguRestarter(t)
-		mockedDescriptionGetter := newMockDoguDescriptionGetter(t)
+		mockedDescriptionGetter := newMockDoguDescriptorGetter(t)
 		mockedDoguGetter := newMockDoguGetter(t)
 
 		mockedDoguConfigRepository.EXPECT().Get(context.TODO(), mock.Anything).Return(config.CreateDoguConfig("test", config.Entries{}), nil)
@@ -511,7 +511,7 @@ func TestLoggingService_SetLogLevel(t *testing.T) {
 		mockedLogProvider := newMockLogProvider(t)
 		mockedDoguConfigRepository := newMockDoguConfigRepository(t)
 		mockedDoguRestarter := newMockDoguRestarter(t)
-		mockedDescriptionGetter := newMockDoguDescriptionGetter(t)
+		mockedDescriptionGetter := newMockDoguDescriptorGetter(t)
 		mockedDoguGetter := newMockDoguGetter(t)
 
 		mockedDoguConfigRepository.EXPECT().Get(context.TODO(), mock.Anything).Return(config.CreateDoguConfig("test", config.Entries{}), nil)
@@ -554,7 +554,7 @@ func TestLoggingService_SetLogLevel(t *testing.T) {
 		mockedLogProvider := newMockLogProvider(t)
 		mockedDoguConfigRepository := newMockDoguConfigRepository(t)
 		mockedDoguRestarter := newMockDoguRestarter(t)
-		mockedDescriptionGetter := newMockDoguDescriptionGetter(t)
+		mockedDescriptionGetter := newMockDoguDescriptorGetter(t)
 		mockedDoguGetter := newMockDoguGetter(t)
 
 		mockedDescriptionGetter.EXPECT().GetCurrent(mock.Anything, mock.Anything).Return(&core.Dogu{
@@ -598,7 +598,7 @@ func TestLoggingService_SetLogLevel(t *testing.T) {
 		mockedLogProvider := newMockLogProvider(t)
 		mockedDoguConfigRepository := newMockDoguConfigRepository(t)
 		mockedDoguRestarter := newMockDoguRestarter(t)
-		mockedDescriptionGetter := newMockDoguDescriptionGetter(t)
+		mockedDescriptionGetter := newMockDoguDescriptorGetter(t)
 		mockedDoguGetter := newMockDoguGetter(t)
 
 		mockedDoguConfigRepository.EXPECT().Get(context.TODO(), mock.Anything).Return(config.CreateDoguConfig("test", config.Entries{"logging/root": config.Value(LevelDebug.String())}), nil)
@@ -620,7 +620,7 @@ func TestLoggingService_SetLogLevel(t *testing.T) {
 		mockedLogProvider := newMockLogProvider(t)
 		mockedDoguConfigRepository := newMockDoguConfigRepository(t)
 		mockedDoguRestarter := newMockDoguRestarter(t)
-		mockedDescriptionGetter := newMockDoguDescriptionGetter(t)
+		mockedDescriptionGetter := newMockDoguDescriptorGetter(t)
 		mockedDoguGetter := newMockDoguGetter(t)
 
 		mockedDescriptionGetter.EXPECT().GetCurrent(mock.Anything, mock.Anything).Return(&core.Dogu{
@@ -653,7 +653,7 @@ func TestLoggingService_SetLogLevel(t *testing.T) {
 		mockedLogProvider := newMockLogProvider(t)
 		mockedDoguConfigRepository := newMockDoguConfigRepository(t)
 		mockedDoguRestarter := newMockDoguRestarter(t)
-		mockedDescriptionGetter := newMockDoguDescriptionGetter(t)
+		mockedDescriptionGetter := newMockDoguDescriptorGetter(t)
 		mockedDoguGetter := newMockDoguGetter(t)
 
 		mockedDescriptionGetter.EXPECT().GetCurrent(mock.Anything, mock.Anything).Return(&core.Dogu{
@@ -701,7 +701,7 @@ func Test_loggingService_GetLogLevel(t *testing.T) {
 		mockedLogProvider := newMockLogProvider(t)
 		mockedDoguConfigRepository := newMockDoguConfigRepository(t)
 		mockedDoguRestarter := newMockDoguRestarter(t)
-		mockedDescriptionGetter := newMockDoguDescriptionGetter(t)
+		mockedDescriptionGetter := newMockDoguDescriptorGetter(t)
 		mockedDoguGetter := newMockDoguGetter(t)
 
 		mockedDoguConfigRepository.EXPECT().Get(context.TODO(), common.SimpleName("test")).Return(config.DoguConfig{}, assert.AnError)
@@ -721,7 +721,7 @@ func Test_loggingService_GetLogLevel(t *testing.T) {
 		mockedLogProvider := newMockLogProvider(t)
 		mockedDoguConfigRepository := newMockDoguConfigRepository(t)
 		mockedDoguRestarter := newMockDoguRestarter(t)
-		mockedDescriptionGetter := newMockDoguDescriptionGetter(t)
+		mockedDescriptionGetter := newMockDoguDescriptorGetter(t)
 		mockedDoguGetter := newMockDoguGetter(t)
 
 		mockedDoguConfigRepository.EXPECT().Get(context.TODO(), common.SimpleName("test")).Return(config.DoguConfig{}, nil)

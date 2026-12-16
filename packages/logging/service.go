@@ -37,6 +37,10 @@ type doguLogMessagesServer interface {
 	pb.DoguLogMessages_GetForDoguServer
 }
 
+type doguLogMessagesQueryServer interface {
+	pb.DoguLogMessages_QueryForDoguServer
+}
+
 type doguRestarter interface {
 	RestartDogu(ctx context.Context, doguName string) error
 }
