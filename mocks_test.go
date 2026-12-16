@@ -7,71 +7,2212 @@ package main
 import (
 	"context"
 
-	v14 "github.com/cloudogu/k8s-backup-lib/client/typed/api/v1"
+	v19 "github.com/cloudogu/k8s-backup-lib/client/typed/api/v1"
 	"github.com/cloudogu/k8s-blueprint-lib/v3/api/v3"
 	"github.com/cloudogu/k8s-component-lib/client"
-	v19 "github.com/cloudogu/k8s-debug-mode-cr-lib/pkg/client/v1"
+	v112 "github.com/cloudogu/k8s-debug-mode-cr-lib/pkg/client/v1"
 	client0 "github.com/cloudogu/k8s-dogu-lib/v2/client"
-	v122 "github.com/cloudogu/k8s-support-archive-lib/client/v1"
+	v124 "github.com/cloudogu/k8s-support-archive-lib/client/v1"
 	mock "github.com/stretchr/testify/mock"
-	v113 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	v11 "k8s.io/api/core/v1"
+	v10 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/types"
+	"k8s.io/apimachinery/pkg/watch"
+	"k8s.io/client-go/applyconfigurations/core/v1"
 	"k8s.io/client-go/discovery"
-	"k8s.io/client-go/kubernetes/typed/admissionregistration/v1"
+	v15 "k8s.io/client-go/kubernetes/typed/admissionregistration/v1"
 	"k8s.io/client-go/kubernetes/typed/admissionregistration/v1alpha1"
 	"k8s.io/client-go/kubernetes/typed/admissionregistration/v1beta1"
 	v1alpha12 "k8s.io/client-go/kubernetes/typed/apiserverinternal/v1alpha1"
-	v10 "k8s.io/client-go/kubernetes/typed/apps/v1"
+	v13 "k8s.io/client-go/kubernetes/typed/apps/v1"
 	v1beta10 "k8s.io/client-go/kubernetes/typed/apps/v1beta1"
 	"k8s.io/client-go/kubernetes/typed/apps/v1beta2"
-	v11 "k8s.io/client-go/kubernetes/typed/authentication/v1"
+	v16 "k8s.io/client-go/kubernetes/typed/authentication/v1"
 	v1alpha10 "k8s.io/client-go/kubernetes/typed/authentication/v1alpha1"
 	v1beta11 "k8s.io/client-go/kubernetes/typed/authentication/v1beta1"
-	v12 "k8s.io/client-go/kubernetes/typed/authorization/v1"
+	v17 "k8s.io/client-go/kubernetes/typed/authorization/v1"
 	v1beta12 "k8s.io/client-go/kubernetes/typed/authorization/v1beta1"
-	v13 "k8s.io/client-go/kubernetes/typed/autoscaling/v1"
+	v18 "k8s.io/client-go/kubernetes/typed/autoscaling/v1"
 	"k8s.io/client-go/kubernetes/typed/autoscaling/v2"
-	v15 "k8s.io/client-go/kubernetes/typed/batch/v1"
+	v14 "k8s.io/client-go/kubernetes/typed/batch/v1"
 	v1beta13 "k8s.io/client-go/kubernetes/typed/batch/v1beta1"
-	v16 "k8s.io/client-go/kubernetes/typed/certificates/v1"
+	v110 "k8s.io/client-go/kubernetes/typed/certificates/v1"
 	v1alpha11 "k8s.io/client-go/kubernetes/typed/certificates/v1alpha1"
 	v1beta14 "k8s.io/client-go/kubernetes/typed/certificates/v1beta1"
-	v17 "k8s.io/client-go/kubernetes/typed/coordination/v1"
+	v111 "k8s.io/client-go/kubernetes/typed/coordination/v1"
 	"k8s.io/client-go/kubernetes/typed/coordination/v1alpha2"
 	v1beta15 "k8s.io/client-go/kubernetes/typed/coordination/v1beta1"
-	v18 "k8s.io/client-go/kubernetes/typed/core/v1"
-	v110 "k8s.io/client-go/kubernetes/typed/discovery/v1"
+	v12 "k8s.io/client-go/kubernetes/typed/core/v1"
+	v113 "k8s.io/client-go/kubernetes/typed/discovery/v1"
 	v1beta16 "k8s.io/client-go/kubernetes/typed/discovery/v1beta1"
-	v111 "k8s.io/client-go/kubernetes/typed/events/v1"
+	v114 "k8s.io/client-go/kubernetes/typed/events/v1"
 	v1beta17 "k8s.io/client-go/kubernetes/typed/events/v1beta1"
 	v1beta18 "k8s.io/client-go/kubernetes/typed/extensions/v1beta1"
-	v112 "k8s.io/client-go/kubernetes/typed/flowcontrol/v1"
+	v115 "k8s.io/client-go/kubernetes/typed/flowcontrol/v1"
 	v1beta19 "k8s.io/client-go/kubernetes/typed/flowcontrol/v1beta1"
 	v1beta20 "k8s.io/client-go/kubernetes/typed/flowcontrol/v1beta2"
 	"k8s.io/client-go/kubernetes/typed/flowcontrol/v1beta3"
 	v1alpha13 "k8s.io/client-go/kubernetes/typed/lifecycle/v1alpha1"
-	v114 "k8s.io/client-go/kubernetes/typed/networking/v1"
+	v116 "k8s.io/client-go/kubernetes/typed/networking/v1"
 	v1beta110 "k8s.io/client-go/kubernetes/typed/networking/v1beta1"
-	v115 "k8s.io/client-go/kubernetes/typed/node/v1"
+	v117 "k8s.io/client-go/kubernetes/typed/node/v1"
 	v1alpha14 "k8s.io/client-go/kubernetes/typed/node/v1alpha1"
 	v1beta111 "k8s.io/client-go/kubernetes/typed/node/v1beta1"
-	v116 "k8s.io/client-go/kubernetes/typed/policy/v1"
+	v118 "k8s.io/client-go/kubernetes/typed/policy/v1"
 	v1beta112 "k8s.io/client-go/kubernetes/typed/policy/v1beta1"
-	v117 "k8s.io/client-go/kubernetes/typed/rbac/v1"
+	v119 "k8s.io/client-go/kubernetes/typed/rbac/v1"
 	v1alpha15 "k8s.io/client-go/kubernetes/typed/rbac/v1alpha1"
 	v1beta113 "k8s.io/client-go/kubernetes/typed/rbac/v1beta1"
-	v118 "k8s.io/client-go/kubernetes/typed/resource/v1"
+	v120 "k8s.io/client-go/kubernetes/typed/resource/v1"
 	"k8s.io/client-go/kubernetes/typed/resource/v1alpha3"
 	v1beta114 "k8s.io/client-go/kubernetes/typed/resource/v1beta1"
 	v1beta21 "k8s.io/client-go/kubernetes/typed/resource/v1beta2"
-	v119 "k8s.io/client-go/kubernetes/typed/scheduling/v1"
+	v121 "k8s.io/client-go/kubernetes/typed/scheduling/v1"
 	v1alpha30 "k8s.io/client-go/kubernetes/typed/scheduling/v1alpha3"
 	v1beta115 "k8s.io/client-go/kubernetes/typed/scheduling/v1beta1"
-	v120 "k8s.io/client-go/kubernetes/typed/storage/v1"
+	v122 "k8s.io/client-go/kubernetes/typed/storage/v1"
 	v1alpha16 "k8s.io/client-go/kubernetes/typed/storage/v1alpha1"
 	v1beta116 "k8s.io/client-go/kubernetes/typed/storage/v1beta1"
-	v121 "k8s.io/client-go/kubernetes/typed/storagemigration/v1"
+	v123 "k8s.io/client-go/kubernetes/typed/storagemigration/v1"
 	v1beta117 "k8s.io/client-go/kubernetes/typed/storagemigration/v1beta1"
+	"k8s.io/client-go/rest"
 )
+
+// newMockConfigMapInterface creates a new instance of mockConfigMapInterface. It also registers a testing interface on the mock and a cleanup function to assert the mocks expectations.
+// The first argument is typically a *testing.T value.
+func newMockConfigMapInterface(t interface {
+	mock.TestingT
+	Cleanup(func())
+}) *mockConfigMapInterface {
+	if helper, ok := t.(interface{ Helper() }); ok {
+		helper.Helper()
+	}
+
+	mock := &mockConfigMapInterface{}
+	mock.Mock.Test(t)
+
+	t.Cleanup(func() {
+		if helper, ok := t.(interface{ Helper() }); ok {
+			helper.Helper()
+		}
+		mock.AssertExpectations(t)
+	})
+
+	return mock
+}
+
+// mockConfigMapInterface is an autogenerated mock type for the configMapInterface type
+type mockConfigMapInterface struct {
+	mock.Mock
+}
+
+type mockConfigMapInterface_Expecter struct {
+	mock *mock.Mock
+}
+
+func (_m *mockConfigMapInterface) EXPECT() *mockConfigMapInterface_Expecter {
+	return &mockConfigMapInterface_Expecter{mock: &_m.Mock}
+}
+
+// Apply provides a mock function for the type mockConfigMapInterface
+func (_mock *mockConfigMapInterface) Apply(ctx context.Context, configMap *v1.ConfigMapApplyConfiguration, opts v10.ApplyOptions) (*v11.ConfigMap, error) {
+	ret := _mock.Called(ctx, configMap, opts)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Apply")
+	}
+
+	var r0 *v11.ConfigMap
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *v1.ConfigMapApplyConfiguration, v10.ApplyOptions) (*v11.ConfigMap, error)); ok {
+		return returnFunc(ctx, configMap, opts)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *v1.ConfigMapApplyConfiguration, v10.ApplyOptions) *v11.ConfigMap); ok {
+		r0 = returnFunc(ctx, configMap, opts)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*v11.ConfigMap)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *v1.ConfigMapApplyConfiguration, v10.ApplyOptions) error); ok {
+		r1 = returnFunc(ctx, configMap, opts)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// mockConfigMapInterface_Apply_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Apply'
+type mockConfigMapInterface_Apply_Call struct {
+	*mock.Call
+}
+
+// Apply is a helper method to define mock.On call
+//   - ctx context.Context
+//   - configMap *v1.ConfigMapApplyConfiguration
+//   - opts v10.ApplyOptions
+func (_e *mockConfigMapInterface_Expecter) Apply(ctx any, configMap any, opts any) *mockConfigMapInterface_Apply_Call {
+	return &mockConfigMapInterface_Apply_Call{Call: _e.mock.On("Apply", ctx, configMap, opts)}
+}
+
+func (_c *mockConfigMapInterface_Apply_Call) Run(run func(ctx context.Context, configMap *v1.ConfigMapApplyConfiguration, opts v10.ApplyOptions)) *mockConfigMapInterface_Apply_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *v1.ConfigMapApplyConfiguration
+		if args[1] != nil {
+			arg1 = args[1].(*v1.ConfigMapApplyConfiguration)
+		}
+		var arg2 v10.ApplyOptions
+		if args[2] != nil {
+			arg2 = args[2].(v10.ApplyOptions)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *mockConfigMapInterface_Apply_Call) Return(result *v11.ConfigMap, err error) *mockConfigMapInterface_Apply_Call {
+	_c.Call.Return(result, err)
+	return _c
+}
+
+func (_c *mockConfigMapInterface_Apply_Call) RunAndReturn(run func(ctx context.Context, configMap *v1.ConfigMapApplyConfiguration, opts v10.ApplyOptions) (*v11.ConfigMap, error)) *mockConfigMapInterface_Apply_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// Create provides a mock function for the type mockConfigMapInterface
+func (_mock *mockConfigMapInterface) Create(ctx context.Context, configMap *v11.ConfigMap, opts v10.CreateOptions) (*v11.ConfigMap, error) {
+	ret := _mock.Called(ctx, configMap, opts)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Create")
+	}
+
+	var r0 *v11.ConfigMap
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *v11.ConfigMap, v10.CreateOptions) (*v11.ConfigMap, error)); ok {
+		return returnFunc(ctx, configMap, opts)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *v11.ConfigMap, v10.CreateOptions) *v11.ConfigMap); ok {
+		r0 = returnFunc(ctx, configMap, opts)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*v11.ConfigMap)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *v11.ConfigMap, v10.CreateOptions) error); ok {
+		r1 = returnFunc(ctx, configMap, opts)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// mockConfigMapInterface_Create_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Create'
+type mockConfigMapInterface_Create_Call struct {
+	*mock.Call
+}
+
+// Create is a helper method to define mock.On call
+//   - ctx context.Context
+//   - configMap *v11.ConfigMap
+//   - opts v10.CreateOptions
+func (_e *mockConfigMapInterface_Expecter) Create(ctx any, configMap any, opts any) *mockConfigMapInterface_Create_Call {
+	return &mockConfigMapInterface_Create_Call{Call: _e.mock.On("Create", ctx, configMap, opts)}
+}
+
+func (_c *mockConfigMapInterface_Create_Call) Run(run func(ctx context.Context, configMap *v11.ConfigMap, opts v10.CreateOptions)) *mockConfigMapInterface_Create_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *v11.ConfigMap
+		if args[1] != nil {
+			arg1 = args[1].(*v11.ConfigMap)
+		}
+		var arg2 v10.CreateOptions
+		if args[2] != nil {
+			arg2 = args[2].(v10.CreateOptions)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *mockConfigMapInterface_Create_Call) Return(configMap1 *v11.ConfigMap, err error) *mockConfigMapInterface_Create_Call {
+	_c.Call.Return(configMap1, err)
+	return _c
+}
+
+func (_c *mockConfigMapInterface_Create_Call) RunAndReturn(run func(ctx context.Context, configMap *v11.ConfigMap, opts v10.CreateOptions) (*v11.ConfigMap, error)) *mockConfigMapInterface_Create_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// Delete provides a mock function for the type mockConfigMapInterface
+func (_mock *mockConfigMapInterface) Delete(ctx context.Context, name string, opts v10.DeleteOptions) error {
+	ret := _mock.Called(ctx, name, opts)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Delete")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, v10.DeleteOptions) error); ok {
+		r0 = returnFunc(ctx, name, opts)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// mockConfigMapInterface_Delete_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Delete'
+type mockConfigMapInterface_Delete_Call struct {
+	*mock.Call
+}
+
+// Delete is a helper method to define mock.On call
+//   - ctx context.Context
+//   - name string
+//   - opts v10.DeleteOptions
+func (_e *mockConfigMapInterface_Expecter) Delete(ctx any, name any, opts any) *mockConfigMapInterface_Delete_Call {
+	return &mockConfigMapInterface_Delete_Call{Call: _e.mock.On("Delete", ctx, name, opts)}
+}
+
+func (_c *mockConfigMapInterface_Delete_Call) Run(run func(ctx context.Context, name string, opts v10.DeleteOptions)) *mockConfigMapInterface_Delete_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		var arg2 v10.DeleteOptions
+		if args[2] != nil {
+			arg2 = args[2].(v10.DeleteOptions)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *mockConfigMapInterface_Delete_Call) Return(err error) *mockConfigMapInterface_Delete_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *mockConfigMapInterface_Delete_Call) RunAndReturn(run func(ctx context.Context, name string, opts v10.DeleteOptions) error) *mockConfigMapInterface_Delete_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// DeleteCollection provides a mock function for the type mockConfigMapInterface
+func (_mock *mockConfigMapInterface) DeleteCollection(ctx context.Context, opts v10.DeleteOptions, listOpts v10.ListOptions) error {
+	ret := _mock.Called(ctx, opts, listOpts)
+
+	if len(ret) == 0 {
+		panic("no return value specified for DeleteCollection")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, v10.DeleteOptions, v10.ListOptions) error); ok {
+		r0 = returnFunc(ctx, opts, listOpts)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// mockConfigMapInterface_DeleteCollection_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'DeleteCollection'
+type mockConfigMapInterface_DeleteCollection_Call struct {
+	*mock.Call
+}
+
+// DeleteCollection is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts v10.DeleteOptions
+//   - listOpts v10.ListOptions
+func (_e *mockConfigMapInterface_Expecter) DeleteCollection(ctx any, opts any, listOpts any) *mockConfigMapInterface_DeleteCollection_Call {
+	return &mockConfigMapInterface_DeleteCollection_Call{Call: _e.mock.On("DeleteCollection", ctx, opts, listOpts)}
+}
+
+func (_c *mockConfigMapInterface_DeleteCollection_Call) Run(run func(ctx context.Context, opts v10.DeleteOptions, listOpts v10.ListOptions)) *mockConfigMapInterface_DeleteCollection_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 v10.DeleteOptions
+		if args[1] != nil {
+			arg1 = args[1].(v10.DeleteOptions)
+		}
+		var arg2 v10.ListOptions
+		if args[2] != nil {
+			arg2 = args[2].(v10.ListOptions)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *mockConfigMapInterface_DeleteCollection_Call) Return(err error) *mockConfigMapInterface_DeleteCollection_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *mockConfigMapInterface_DeleteCollection_Call) RunAndReturn(run func(ctx context.Context, opts v10.DeleteOptions, listOpts v10.ListOptions) error) *mockConfigMapInterface_DeleteCollection_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// Get provides a mock function for the type mockConfigMapInterface
+func (_mock *mockConfigMapInterface) Get(ctx context.Context, name string, opts v10.GetOptions) (*v11.ConfigMap, error) {
+	ret := _mock.Called(ctx, name, opts)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Get")
+	}
+
+	var r0 *v11.ConfigMap
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, v10.GetOptions) (*v11.ConfigMap, error)); ok {
+		return returnFunc(ctx, name, opts)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, v10.GetOptions) *v11.ConfigMap); ok {
+		r0 = returnFunc(ctx, name, opts)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*v11.ConfigMap)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string, v10.GetOptions) error); ok {
+		r1 = returnFunc(ctx, name, opts)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// mockConfigMapInterface_Get_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Get'
+type mockConfigMapInterface_Get_Call struct {
+	*mock.Call
+}
+
+// Get is a helper method to define mock.On call
+//   - ctx context.Context
+//   - name string
+//   - opts v10.GetOptions
+func (_e *mockConfigMapInterface_Expecter) Get(ctx any, name any, opts any) *mockConfigMapInterface_Get_Call {
+	return &mockConfigMapInterface_Get_Call{Call: _e.mock.On("Get", ctx, name, opts)}
+}
+
+func (_c *mockConfigMapInterface_Get_Call) Run(run func(ctx context.Context, name string, opts v10.GetOptions)) *mockConfigMapInterface_Get_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		var arg2 v10.GetOptions
+		if args[2] != nil {
+			arg2 = args[2].(v10.GetOptions)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *mockConfigMapInterface_Get_Call) Return(configMap *v11.ConfigMap, err error) *mockConfigMapInterface_Get_Call {
+	_c.Call.Return(configMap, err)
+	return _c
+}
+
+func (_c *mockConfigMapInterface_Get_Call) RunAndReturn(run func(ctx context.Context, name string, opts v10.GetOptions) (*v11.ConfigMap, error)) *mockConfigMapInterface_Get_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// List provides a mock function for the type mockConfigMapInterface
+func (_mock *mockConfigMapInterface) List(ctx context.Context, opts v10.ListOptions) (*v11.ConfigMapList, error) {
+	ret := _mock.Called(ctx, opts)
+
+	if len(ret) == 0 {
+		panic("no return value specified for List")
+	}
+
+	var r0 *v11.ConfigMapList
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, v10.ListOptions) (*v11.ConfigMapList, error)); ok {
+		return returnFunc(ctx, opts)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, v10.ListOptions) *v11.ConfigMapList); ok {
+		r0 = returnFunc(ctx, opts)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*v11.ConfigMapList)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, v10.ListOptions) error); ok {
+		r1 = returnFunc(ctx, opts)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// mockConfigMapInterface_List_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'List'
+type mockConfigMapInterface_List_Call struct {
+	*mock.Call
+}
+
+// List is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts v10.ListOptions
+func (_e *mockConfigMapInterface_Expecter) List(ctx any, opts any) *mockConfigMapInterface_List_Call {
+	return &mockConfigMapInterface_List_Call{Call: _e.mock.On("List", ctx, opts)}
+}
+
+func (_c *mockConfigMapInterface_List_Call) Run(run func(ctx context.Context, opts v10.ListOptions)) *mockConfigMapInterface_List_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 v10.ListOptions
+		if args[1] != nil {
+			arg1 = args[1].(v10.ListOptions)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *mockConfigMapInterface_List_Call) Return(configMapList *v11.ConfigMapList, err error) *mockConfigMapInterface_List_Call {
+	_c.Call.Return(configMapList, err)
+	return _c
+}
+
+func (_c *mockConfigMapInterface_List_Call) RunAndReturn(run func(ctx context.Context, opts v10.ListOptions) (*v11.ConfigMapList, error)) *mockConfigMapInterface_List_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// Patch provides a mock function for the type mockConfigMapInterface
+func (_mock *mockConfigMapInterface) Patch(ctx context.Context, name string, pt types.PatchType, data []byte, opts v10.PatchOptions, subresources ...string) (*v11.ConfigMap, error) {
+	// string
+	_va := make([]any, len(subresources))
+	for _i := range subresources {
+		_va[_i] = subresources[_i]
+	}
+	var _ca []any
+	_ca = append(_ca, ctx, name, pt, data, opts)
+	_ca = append(_ca, _va...)
+	ret := _mock.Called(_ca...)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Patch")
+	}
+
+	var r0 *v11.ConfigMap
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, types.PatchType, []byte, v10.PatchOptions, ...string) (*v11.ConfigMap, error)); ok {
+		return returnFunc(ctx, name, pt, data, opts, subresources...)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, types.PatchType, []byte, v10.PatchOptions, ...string) *v11.ConfigMap); ok {
+		r0 = returnFunc(ctx, name, pt, data, opts, subresources...)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*v11.ConfigMap)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string, types.PatchType, []byte, v10.PatchOptions, ...string) error); ok {
+		r1 = returnFunc(ctx, name, pt, data, opts, subresources...)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// mockConfigMapInterface_Patch_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Patch'
+type mockConfigMapInterface_Patch_Call struct {
+	*mock.Call
+}
+
+// Patch is a helper method to define mock.On call
+//   - ctx context.Context
+//   - name string
+//   - pt types.PatchType
+//   - data []byte
+//   - opts v10.PatchOptions
+//   - subresources ...string
+func (_e *mockConfigMapInterface_Expecter) Patch(ctx any, name any, pt any, data any, opts any, subresources ...any) *mockConfigMapInterface_Patch_Call {
+	return &mockConfigMapInterface_Patch_Call{Call: _e.mock.On("Patch",
+		append([]any{ctx, name, pt, data, opts}, subresources...)...)}
+}
+
+func (_c *mockConfigMapInterface_Patch_Call) Run(run func(ctx context.Context, name string, pt types.PatchType, data []byte, opts v10.PatchOptions, subresources ...string)) *mockConfigMapInterface_Patch_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		var arg2 types.PatchType
+		if args[2] != nil {
+			arg2 = args[2].(types.PatchType)
+		}
+		var arg3 []byte
+		if args[3] != nil {
+			arg3 = args[3].([]byte)
+		}
+		var arg4 v10.PatchOptions
+		if args[4] != nil {
+			arg4 = args[4].(v10.PatchOptions)
+		}
+		var arg5 []string
+		variadicArgs := make([]string, len(args)-5)
+		for i, a := range args[5:] {
+			if a != nil {
+				variadicArgs[i] = a.(string)
+			}
+		}
+		arg5 = variadicArgs
+		run(
+			arg0,
+			arg1,
+			arg2,
+			arg3,
+			arg4,
+			arg5...,
+		)
+	})
+	return _c
+}
+
+func (_c *mockConfigMapInterface_Patch_Call) Return(result *v11.ConfigMap, err error) *mockConfigMapInterface_Patch_Call {
+	_c.Call.Return(result, err)
+	return _c
+}
+
+func (_c *mockConfigMapInterface_Patch_Call) RunAndReturn(run func(ctx context.Context, name string, pt types.PatchType, data []byte, opts v10.PatchOptions, subresources ...string) (*v11.ConfigMap, error)) *mockConfigMapInterface_Patch_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// Update provides a mock function for the type mockConfigMapInterface
+func (_mock *mockConfigMapInterface) Update(ctx context.Context, configMap *v11.ConfigMap, opts v10.UpdateOptions) (*v11.ConfigMap, error) {
+	ret := _mock.Called(ctx, configMap, opts)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Update")
+	}
+
+	var r0 *v11.ConfigMap
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *v11.ConfigMap, v10.UpdateOptions) (*v11.ConfigMap, error)); ok {
+		return returnFunc(ctx, configMap, opts)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *v11.ConfigMap, v10.UpdateOptions) *v11.ConfigMap); ok {
+		r0 = returnFunc(ctx, configMap, opts)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*v11.ConfigMap)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *v11.ConfigMap, v10.UpdateOptions) error); ok {
+		r1 = returnFunc(ctx, configMap, opts)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// mockConfigMapInterface_Update_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Update'
+type mockConfigMapInterface_Update_Call struct {
+	*mock.Call
+}
+
+// Update is a helper method to define mock.On call
+//   - ctx context.Context
+//   - configMap *v11.ConfigMap
+//   - opts v10.UpdateOptions
+func (_e *mockConfigMapInterface_Expecter) Update(ctx any, configMap any, opts any) *mockConfigMapInterface_Update_Call {
+	return &mockConfigMapInterface_Update_Call{Call: _e.mock.On("Update", ctx, configMap, opts)}
+}
+
+func (_c *mockConfigMapInterface_Update_Call) Run(run func(ctx context.Context, configMap *v11.ConfigMap, opts v10.UpdateOptions)) *mockConfigMapInterface_Update_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *v11.ConfigMap
+		if args[1] != nil {
+			arg1 = args[1].(*v11.ConfigMap)
+		}
+		var arg2 v10.UpdateOptions
+		if args[2] != nil {
+			arg2 = args[2].(v10.UpdateOptions)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *mockConfigMapInterface_Update_Call) Return(configMap1 *v11.ConfigMap, err error) *mockConfigMapInterface_Update_Call {
+	_c.Call.Return(configMap1, err)
+	return _c
+}
+
+func (_c *mockConfigMapInterface_Update_Call) RunAndReturn(run func(ctx context.Context, configMap *v11.ConfigMap, opts v10.UpdateOptions) (*v11.ConfigMap, error)) *mockConfigMapInterface_Update_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// Watch provides a mock function for the type mockConfigMapInterface
+func (_mock *mockConfigMapInterface) Watch(ctx context.Context, opts v10.ListOptions) (watch.Interface, error) {
+	ret := _mock.Called(ctx, opts)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Watch")
+	}
+
+	var r0 watch.Interface
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, v10.ListOptions) (watch.Interface, error)); ok {
+		return returnFunc(ctx, opts)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, v10.ListOptions) watch.Interface); ok {
+		r0 = returnFunc(ctx, opts)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(watch.Interface)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, v10.ListOptions) error); ok {
+		r1 = returnFunc(ctx, opts)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// mockConfigMapInterface_Watch_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Watch'
+type mockConfigMapInterface_Watch_Call struct {
+	*mock.Call
+}
+
+// Watch is a helper method to define mock.On call
+//   - ctx context.Context
+//   - opts v10.ListOptions
+func (_e *mockConfigMapInterface_Expecter) Watch(ctx any, opts any) *mockConfigMapInterface_Watch_Call {
+	return &mockConfigMapInterface_Watch_Call{Call: _e.mock.On("Watch", ctx, opts)}
+}
+
+func (_c *mockConfigMapInterface_Watch_Call) Run(run func(ctx context.Context, opts v10.ListOptions)) *mockConfigMapInterface_Watch_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 v10.ListOptions
+		if args[1] != nil {
+			arg1 = args[1].(v10.ListOptions)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *mockConfigMapInterface_Watch_Call) Return(interfaceParam watch.Interface, err error) *mockConfigMapInterface_Watch_Call {
+	_c.Call.Return(interfaceParam, err)
+	return _c
+}
+
+func (_c *mockConfigMapInterface_Watch_Call) RunAndReturn(run func(ctx context.Context, opts v10.ListOptions) (watch.Interface, error)) *mockConfigMapInterface_Watch_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// newMockCoreV1Interface creates a new instance of mockCoreV1Interface. It also registers a testing interface on the mock and a cleanup function to assert the mocks expectations.
+// The first argument is typically a *testing.T value.
+func newMockCoreV1Interface(t interface {
+	mock.TestingT
+	Cleanup(func())
+}) *mockCoreV1Interface {
+	if helper, ok := t.(interface{ Helper() }); ok {
+		helper.Helper()
+	}
+
+	mock := &mockCoreV1Interface{}
+	mock.Mock.Test(t)
+
+	t.Cleanup(func() {
+		if helper, ok := t.(interface{ Helper() }); ok {
+			helper.Helper()
+		}
+		mock.AssertExpectations(t)
+	})
+
+	return mock
+}
+
+// mockCoreV1Interface is an autogenerated mock type for the coreV1Interface type
+type mockCoreV1Interface struct {
+	mock.Mock
+}
+
+type mockCoreV1Interface_Expecter struct {
+	mock *mock.Mock
+}
+
+func (_m *mockCoreV1Interface) EXPECT() *mockCoreV1Interface_Expecter {
+	return &mockCoreV1Interface_Expecter{mock: &_m.Mock}
+}
+
+// ComponentStatuses provides a mock function for the type mockCoreV1Interface
+func (_mock *mockCoreV1Interface) ComponentStatuses() v12.ComponentStatusInterface {
+	ret := _mock.Called()
+
+	if len(ret) == 0 {
+		panic("no return value specified for ComponentStatuses")
+	}
+
+	var r0 v12.ComponentStatusInterface
+	if returnFunc, ok := ret.Get(0).(func() v12.ComponentStatusInterface); ok {
+		r0 = returnFunc()
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(v12.ComponentStatusInterface)
+		}
+	}
+	return r0
+}
+
+// mockCoreV1Interface_ComponentStatuses_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ComponentStatuses'
+type mockCoreV1Interface_ComponentStatuses_Call struct {
+	*mock.Call
+}
+
+// ComponentStatuses is a helper method to define mock.On call
+func (_e *mockCoreV1Interface_Expecter) ComponentStatuses() *mockCoreV1Interface_ComponentStatuses_Call {
+	return &mockCoreV1Interface_ComponentStatuses_Call{Call: _e.mock.On("ComponentStatuses")}
+}
+
+func (_c *mockCoreV1Interface_ComponentStatuses_Call) Run(run func()) *mockCoreV1Interface_ComponentStatuses_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run()
+	})
+	return _c
+}
+
+func (_c *mockCoreV1Interface_ComponentStatuses_Call) Return(componentStatusInterface v12.ComponentStatusInterface) *mockCoreV1Interface_ComponentStatuses_Call {
+	_c.Call.Return(componentStatusInterface)
+	return _c
+}
+
+func (_c *mockCoreV1Interface_ComponentStatuses_Call) RunAndReturn(run func() v12.ComponentStatusInterface) *mockCoreV1Interface_ComponentStatuses_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// ConfigMaps provides a mock function for the type mockCoreV1Interface
+func (_mock *mockCoreV1Interface) ConfigMaps(namespace string) v12.ConfigMapInterface {
+	ret := _mock.Called(namespace)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ConfigMaps")
+	}
+
+	var r0 v12.ConfigMapInterface
+	if returnFunc, ok := ret.Get(0).(func(string) v12.ConfigMapInterface); ok {
+		r0 = returnFunc(namespace)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(v12.ConfigMapInterface)
+		}
+	}
+	return r0
+}
+
+// mockCoreV1Interface_ConfigMaps_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ConfigMaps'
+type mockCoreV1Interface_ConfigMaps_Call struct {
+	*mock.Call
+}
+
+// ConfigMaps is a helper method to define mock.On call
+//   - namespace string
+func (_e *mockCoreV1Interface_Expecter) ConfigMaps(namespace any) *mockCoreV1Interface_ConfigMaps_Call {
+	return &mockCoreV1Interface_ConfigMaps_Call{Call: _e.mock.On("ConfigMaps", namespace)}
+}
+
+func (_c *mockCoreV1Interface_ConfigMaps_Call) Run(run func(namespace string)) *mockCoreV1Interface_ConfigMaps_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 string
+		if args[0] != nil {
+			arg0 = args[0].(string)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *mockCoreV1Interface_ConfigMaps_Call) Return(configMapInterface v12.ConfigMapInterface) *mockCoreV1Interface_ConfigMaps_Call {
+	_c.Call.Return(configMapInterface)
+	return _c
+}
+
+func (_c *mockCoreV1Interface_ConfigMaps_Call) RunAndReturn(run func(namespace string) v12.ConfigMapInterface) *mockCoreV1Interface_ConfigMaps_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// Endpoints provides a mock function for the type mockCoreV1Interface
+func (_mock *mockCoreV1Interface) Endpoints(namespace string) v12.EndpointsInterface {
+	ret := _mock.Called(namespace)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Endpoints")
+	}
+
+	var r0 v12.EndpointsInterface
+	if returnFunc, ok := ret.Get(0).(func(string) v12.EndpointsInterface); ok {
+		r0 = returnFunc(namespace)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(v12.EndpointsInterface)
+		}
+	}
+	return r0
+}
+
+// mockCoreV1Interface_Endpoints_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Endpoints'
+type mockCoreV1Interface_Endpoints_Call struct {
+	*mock.Call
+}
+
+// Endpoints is a helper method to define mock.On call
+//   - namespace string
+func (_e *mockCoreV1Interface_Expecter) Endpoints(namespace any) *mockCoreV1Interface_Endpoints_Call {
+	return &mockCoreV1Interface_Endpoints_Call{Call: _e.mock.On("Endpoints", namespace)}
+}
+
+func (_c *mockCoreV1Interface_Endpoints_Call) Run(run func(namespace string)) *mockCoreV1Interface_Endpoints_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 string
+		if args[0] != nil {
+			arg0 = args[0].(string)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *mockCoreV1Interface_Endpoints_Call) Return(endpointsInterface v12.EndpointsInterface) *mockCoreV1Interface_Endpoints_Call {
+	_c.Call.Return(endpointsInterface)
+	return _c
+}
+
+func (_c *mockCoreV1Interface_Endpoints_Call) RunAndReturn(run func(namespace string) v12.EndpointsInterface) *mockCoreV1Interface_Endpoints_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// Events provides a mock function for the type mockCoreV1Interface
+func (_mock *mockCoreV1Interface) Events(namespace string) v12.EventInterface {
+	ret := _mock.Called(namespace)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Events")
+	}
+
+	var r0 v12.EventInterface
+	if returnFunc, ok := ret.Get(0).(func(string) v12.EventInterface); ok {
+		r0 = returnFunc(namespace)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(v12.EventInterface)
+		}
+	}
+	return r0
+}
+
+// mockCoreV1Interface_Events_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Events'
+type mockCoreV1Interface_Events_Call struct {
+	*mock.Call
+}
+
+// Events is a helper method to define mock.On call
+//   - namespace string
+func (_e *mockCoreV1Interface_Expecter) Events(namespace any) *mockCoreV1Interface_Events_Call {
+	return &mockCoreV1Interface_Events_Call{Call: _e.mock.On("Events", namespace)}
+}
+
+func (_c *mockCoreV1Interface_Events_Call) Run(run func(namespace string)) *mockCoreV1Interface_Events_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 string
+		if args[0] != nil {
+			arg0 = args[0].(string)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *mockCoreV1Interface_Events_Call) Return(eventInterface v12.EventInterface) *mockCoreV1Interface_Events_Call {
+	_c.Call.Return(eventInterface)
+	return _c
+}
+
+func (_c *mockCoreV1Interface_Events_Call) RunAndReturn(run func(namespace string) v12.EventInterface) *mockCoreV1Interface_Events_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// LimitRanges provides a mock function for the type mockCoreV1Interface
+func (_mock *mockCoreV1Interface) LimitRanges(namespace string) v12.LimitRangeInterface {
+	ret := _mock.Called(namespace)
+
+	if len(ret) == 0 {
+		panic("no return value specified for LimitRanges")
+	}
+
+	var r0 v12.LimitRangeInterface
+	if returnFunc, ok := ret.Get(0).(func(string) v12.LimitRangeInterface); ok {
+		r0 = returnFunc(namespace)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(v12.LimitRangeInterface)
+		}
+	}
+	return r0
+}
+
+// mockCoreV1Interface_LimitRanges_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'LimitRanges'
+type mockCoreV1Interface_LimitRanges_Call struct {
+	*mock.Call
+}
+
+// LimitRanges is a helper method to define mock.On call
+//   - namespace string
+func (_e *mockCoreV1Interface_Expecter) LimitRanges(namespace any) *mockCoreV1Interface_LimitRanges_Call {
+	return &mockCoreV1Interface_LimitRanges_Call{Call: _e.mock.On("LimitRanges", namespace)}
+}
+
+func (_c *mockCoreV1Interface_LimitRanges_Call) Run(run func(namespace string)) *mockCoreV1Interface_LimitRanges_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 string
+		if args[0] != nil {
+			arg0 = args[0].(string)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *mockCoreV1Interface_LimitRanges_Call) Return(limitRangeInterface v12.LimitRangeInterface) *mockCoreV1Interface_LimitRanges_Call {
+	_c.Call.Return(limitRangeInterface)
+	return _c
+}
+
+func (_c *mockCoreV1Interface_LimitRanges_Call) RunAndReturn(run func(namespace string) v12.LimitRangeInterface) *mockCoreV1Interface_LimitRanges_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// Namespaces provides a mock function for the type mockCoreV1Interface
+func (_mock *mockCoreV1Interface) Namespaces() v12.NamespaceInterface {
+	ret := _mock.Called()
+
+	if len(ret) == 0 {
+		panic("no return value specified for Namespaces")
+	}
+
+	var r0 v12.NamespaceInterface
+	if returnFunc, ok := ret.Get(0).(func() v12.NamespaceInterface); ok {
+		r0 = returnFunc()
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(v12.NamespaceInterface)
+		}
+	}
+	return r0
+}
+
+// mockCoreV1Interface_Namespaces_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Namespaces'
+type mockCoreV1Interface_Namespaces_Call struct {
+	*mock.Call
+}
+
+// Namespaces is a helper method to define mock.On call
+func (_e *mockCoreV1Interface_Expecter) Namespaces() *mockCoreV1Interface_Namespaces_Call {
+	return &mockCoreV1Interface_Namespaces_Call{Call: _e.mock.On("Namespaces")}
+}
+
+func (_c *mockCoreV1Interface_Namespaces_Call) Run(run func()) *mockCoreV1Interface_Namespaces_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run()
+	})
+	return _c
+}
+
+func (_c *mockCoreV1Interface_Namespaces_Call) Return(namespaceInterface v12.NamespaceInterface) *mockCoreV1Interface_Namespaces_Call {
+	_c.Call.Return(namespaceInterface)
+	return _c
+}
+
+func (_c *mockCoreV1Interface_Namespaces_Call) RunAndReturn(run func() v12.NamespaceInterface) *mockCoreV1Interface_Namespaces_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// Nodes provides a mock function for the type mockCoreV1Interface
+func (_mock *mockCoreV1Interface) Nodes() v12.NodeInterface {
+	ret := _mock.Called()
+
+	if len(ret) == 0 {
+		panic("no return value specified for Nodes")
+	}
+
+	var r0 v12.NodeInterface
+	if returnFunc, ok := ret.Get(0).(func() v12.NodeInterface); ok {
+		r0 = returnFunc()
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(v12.NodeInterface)
+		}
+	}
+	return r0
+}
+
+// mockCoreV1Interface_Nodes_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Nodes'
+type mockCoreV1Interface_Nodes_Call struct {
+	*mock.Call
+}
+
+// Nodes is a helper method to define mock.On call
+func (_e *mockCoreV1Interface_Expecter) Nodes() *mockCoreV1Interface_Nodes_Call {
+	return &mockCoreV1Interface_Nodes_Call{Call: _e.mock.On("Nodes")}
+}
+
+func (_c *mockCoreV1Interface_Nodes_Call) Run(run func()) *mockCoreV1Interface_Nodes_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run()
+	})
+	return _c
+}
+
+func (_c *mockCoreV1Interface_Nodes_Call) Return(nodeInterface v12.NodeInterface) *mockCoreV1Interface_Nodes_Call {
+	_c.Call.Return(nodeInterface)
+	return _c
+}
+
+func (_c *mockCoreV1Interface_Nodes_Call) RunAndReturn(run func() v12.NodeInterface) *mockCoreV1Interface_Nodes_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// PersistentVolumeClaims provides a mock function for the type mockCoreV1Interface
+func (_mock *mockCoreV1Interface) PersistentVolumeClaims(namespace string) v12.PersistentVolumeClaimInterface {
+	ret := _mock.Called(namespace)
+
+	if len(ret) == 0 {
+		panic("no return value specified for PersistentVolumeClaims")
+	}
+
+	var r0 v12.PersistentVolumeClaimInterface
+	if returnFunc, ok := ret.Get(0).(func(string) v12.PersistentVolumeClaimInterface); ok {
+		r0 = returnFunc(namespace)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(v12.PersistentVolumeClaimInterface)
+		}
+	}
+	return r0
+}
+
+// mockCoreV1Interface_PersistentVolumeClaims_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'PersistentVolumeClaims'
+type mockCoreV1Interface_PersistentVolumeClaims_Call struct {
+	*mock.Call
+}
+
+// PersistentVolumeClaims is a helper method to define mock.On call
+//   - namespace string
+func (_e *mockCoreV1Interface_Expecter) PersistentVolumeClaims(namespace any) *mockCoreV1Interface_PersistentVolumeClaims_Call {
+	return &mockCoreV1Interface_PersistentVolumeClaims_Call{Call: _e.mock.On("PersistentVolumeClaims", namespace)}
+}
+
+func (_c *mockCoreV1Interface_PersistentVolumeClaims_Call) Run(run func(namespace string)) *mockCoreV1Interface_PersistentVolumeClaims_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 string
+		if args[0] != nil {
+			arg0 = args[0].(string)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *mockCoreV1Interface_PersistentVolumeClaims_Call) Return(persistentVolumeClaimInterface v12.PersistentVolumeClaimInterface) *mockCoreV1Interface_PersistentVolumeClaims_Call {
+	_c.Call.Return(persistentVolumeClaimInterface)
+	return _c
+}
+
+func (_c *mockCoreV1Interface_PersistentVolumeClaims_Call) RunAndReturn(run func(namespace string) v12.PersistentVolumeClaimInterface) *mockCoreV1Interface_PersistentVolumeClaims_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// PersistentVolumes provides a mock function for the type mockCoreV1Interface
+func (_mock *mockCoreV1Interface) PersistentVolumes() v12.PersistentVolumeInterface {
+	ret := _mock.Called()
+
+	if len(ret) == 0 {
+		panic("no return value specified for PersistentVolumes")
+	}
+
+	var r0 v12.PersistentVolumeInterface
+	if returnFunc, ok := ret.Get(0).(func() v12.PersistentVolumeInterface); ok {
+		r0 = returnFunc()
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(v12.PersistentVolumeInterface)
+		}
+	}
+	return r0
+}
+
+// mockCoreV1Interface_PersistentVolumes_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'PersistentVolumes'
+type mockCoreV1Interface_PersistentVolumes_Call struct {
+	*mock.Call
+}
+
+// PersistentVolumes is a helper method to define mock.On call
+func (_e *mockCoreV1Interface_Expecter) PersistentVolumes() *mockCoreV1Interface_PersistentVolumes_Call {
+	return &mockCoreV1Interface_PersistentVolumes_Call{Call: _e.mock.On("PersistentVolumes")}
+}
+
+func (_c *mockCoreV1Interface_PersistentVolumes_Call) Run(run func()) *mockCoreV1Interface_PersistentVolumes_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run()
+	})
+	return _c
+}
+
+func (_c *mockCoreV1Interface_PersistentVolumes_Call) Return(persistentVolumeInterface v12.PersistentVolumeInterface) *mockCoreV1Interface_PersistentVolumes_Call {
+	_c.Call.Return(persistentVolumeInterface)
+	return _c
+}
+
+func (_c *mockCoreV1Interface_PersistentVolumes_Call) RunAndReturn(run func() v12.PersistentVolumeInterface) *mockCoreV1Interface_PersistentVolumes_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// PodTemplates provides a mock function for the type mockCoreV1Interface
+func (_mock *mockCoreV1Interface) PodTemplates(namespace string) v12.PodTemplateInterface {
+	ret := _mock.Called(namespace)
+
+	if len(ret) == 0 {
+		panic("no return value specified for PodTemplates")
+	}
+
+	var r0 v12.PodTemplateInterface
+	if returnFunc, ok := ret.Get(0).(func(string) v12.PodTemplateInterface); ok {
+		r0 = returnFunc(namespace)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(v12.PodTemplateInterface)
+		}
+	}
+	return r0
+}
+
+// mockCoreV1Interface_PodTemplates_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'PodTemplates'
+type mockCoreV1Interface_PodTemplates_Call struct {
+	*mock.Call
+}
+
+// PodTemplates is a helper method to define mock.On call
+//   - namespace string
+func (_e *mockCoreV1Interface_Expecter) PodTemplates(namespace any) *mockCoreV1Interface_PodTemplates_Call {
+	return &mockCoreV1Interface_PodTemplates_Call{Call: _e.mock.On("PodTemplates", namespace)}
+}
+
+func (_c *mockCoreV1Interface_PodTemplates_Call) Run(run func(namespace string)) *mockCoreV1Interface_PodTemplates_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 string
+		if args[0] != nil {
+			arg0 = args[0].(string)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *mockCoreV1Interface_PodTemplates_Call) Return(podTemplateInterface v12.PodTemplateInterface) *mockCoreV1Interface_PodTemplates_Call {
+	_c.Call.Return(podTemplateInterface)
+	return _c
+}
+
+func (_c *mockCoreV1Interface_PodTemplates_Call) RunAndReturn(run func(namespace string) v12.PodTemplateInterface) *mockCoreV1Interface_PodTemplates_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// Pods provides a mock function for the type mockCoreV1Interface
+func (_mock *mockCoreV1Interface) Pods(namespace string) v12.PodInterface {
+	ret := _mock.Called(namespace)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Pods")
+	}
+
+	var r0 v12.PodInterface
+	if returnFunc, ok := ret.Get(0).(func(string) v12.PodInterface); ok {
+		r0 = returnFunc(namespace)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(v12.PodInterface)
+		}
+	}
+	return r0
+}
+
+// mockCoreV1Interface_Pods_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Pods'
+type mockCoreV1Interface_Pods_Call struct {
+	*mock.Call
+}
+
+// Pods is a helper method to define mock.On call
+//   - namespace string
+func (_e *mockCoreV1Interface_Expecter) Pods(namespace any) *mockCoreV1Interface_Pods_Call {
+	return &mockCoreV1Interface_Pods_Call{Call: _e.mock.On("Pods", namespace)}
+}
+
+func (_c *mockCoreV1Interface_Pods_Call) Run(run func(namespace string)) *mockCoreV1Interface_Pods_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 string
+		if args[0] != nil {
+			arg0 = args[0].(string)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *mockCoreV1Interface_Pods_Call) Return(podInterface v12.PodInterface) *mockCoreV1Interface_Pods_Call {
+	_c.Call.Return(podInterface)
+	return _c
+}
+
+func (_c *mockCoreV1Interface_Pods_Call) RunAndReturn(run func(namespace string) v12.PodInterface) *mockCoreV1Interface_Pods_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// RESTClient provides a mock function for the type mockCoreV1Interface
+func (_mock *mockCoreV1Interface) RESTClient() rest.Interface {
+	ret := _mock.Called()
+
+	if len(ret) == 0 {
+		panic("no return value specified for RESTClient")
+	}
+
+	var r0 rest.Interface
+	if returnFunc, ok := ret.Get(0).(func() rest.Interface); ok {
+		r0 = returnFunc()
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(rest.Interface)
+		}
+	}
+	return r0
+}
+
+// mockCoreV1Interface_RESTClient_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'RESTClient'
+type mockCoreV1Interface_RESTClient_Call struct {
+	*mock.Call
+}
+
+// RESTClient is a helper method to define mock.On call
+func (_e *mockCoreV1Interface_Expecter) RESTClient() *mockCoreV1Interface_RESTClient_Call {
+	return &mockCoreV1Interface_RESTClient_Call{Call: _e.mock.On("RESTClient")}
+}
+
+func (_c *mockCoreV1Interface_RESTClient_Call) Run(run func()) *mockCoreV1Interface_RESTClient_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run()
+	})
+	return _c
+}
+
+func (_c *mockCoreV1Interface_RESTClient_Call) Return(interfaceParam rest.Interface) *mockCoreV1Interface_RESTClient_Call {
+	_c.Call.Return(interfaceParam)
+	return _c
+}
+
+func (_c *mockCoreV1Interface_RESTClient_Call) RunAndReturn(run func() rest.Interface) *mockCoreV1Interface_RESTClient_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// ReplicationControllers provides a mock function for the type mockCoreV1Interface
+func (_mock *mockCoreV1Interface) ReplicationControllers(namespace string) v12.ReplicationControllerInterface {
+	ret := _mock.Called(namespace)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ReplicationControllers")
+	}
+
+	var r0 v12.ReplicationControllerInterface
+	if returnFunc, ok := ret.Get(0).(func(string) v12.ReplicationControllerInterface); ok {
+		r0 = returnFunc(namespace)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(v12.ReplicationControllerInterface)
+		}
+	}
+	return r0
+}
+
+// mockCoreV1Interface_ReplicationControllers_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ReplicationControllers'
+type mockCoreV1Interface_ReplicationControllers_Call struct {
+	*mock.Call
+}
+
+// ReplicationControllers is a helper method to define mock.On call
+//   - namespace string
+func (_e *mockCoreV1Interface_Expecter) ReplicationControllers(namespace any) *mockCoreV1Interface_ReplicationControllers_Call {
+	return &mockCoreV1Interface_ReplicationControllers_Call{Call: _e.mock.On("ReplicationControllers", namespace)}
+}
+
+func (_c *mockCoreV1Interface_ReplicationControllers_Call) Run(run func(namespace string)) *mockCoreV1Interface_ReplicationControllers_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 string
+		if args[0] != nil {
+			arg0 = args[0].(string)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *mockCoreV1Interface_ReplicationControllers_Call) Return(replicationControllerInterface v12.ReplicationControllerInterface) *mockCoreV1Interface_ReplicationControllers_Call {
+	_c.Call.Return(replicationControllerInterface)
+	return _c
+}
+
+func (_c *mockCoreV1Interface_ReplicationControllers_Call) RunAndReturn(run func(namespace string) v12.ReplicationControllerInterface) *mockCoreV1Interface_ReplicationControllers_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// ResourceQuotas provides a mock function for the type mockCoreV1Interface
+func (_mock *mockCoreV1Interface) ResourceQuotas(namespace string) v12.ResourceQuotaInterface {
+	ret := _mock.Called(namespace)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ResourceQuotas")
+	}
+
+	var r0 v12.ResourceQuotaInterface
+	if returnFunc, ok := ret.Get(0).(func(string) v12.ResourceQuotaInterface); ok {
+		r0 = returnFunc(namespace)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(v12.ResourceQuotaInterface)
+		}
+	}
+	return r0
+}
+
+// mockCoreV1Interface_ResourceQuotas_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ResourceQuotas'
+type mockCoreV1Interface_ResourceQuotas_Call struct {
+	*mock.Call
+}
+
+// ResourceQuotas is a helper method to define mock.On call
+//   - namespace string
+func (_e *mockCoreV1Interface_Expecter) ResourceQuotas(namespace any) *mockCoreV1Interface_ResourceQuotas_Call {
+	return &mockCoreV1Interface_ResourceQuotas_Call{Call: _e.mock.On("ResourceQuotas", namespace)}
+}
+
+func (_c *mockCoreV1Interface_ResourceQuotas_Call) Run(run func(namespace string)) *mockCoreV1Interface_ResourceQuotas_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 string
+		if args[0] != nil {
+			arg0 = args[0].(string)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *mockCoreV1Interface_ResourceQuotas_Call) Return(resourceQuotaInterface v12.ResourceQuotaInterface) *mockCoreV1Interface_ResourceQuotas_Call {
+	_c.Call.Return(resourceQuotaInterface)
+	return _c
+}
+
+func (_c *mockCoreV1Interface_ResourceQuotas_Call) RunAndReturn(run func(namespace string) v12.ResourceQuotaInterface) *mockCoreV1Interface_ResourceQuotas_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// Secrets provides a mock function for the type mockCoreV1Interface
+func (_mock *mockCoreV1Interface) Secrets(namespace string) v12.SecretInterface {
+	ret := _mock.Called(namespace)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Secrets")
+	}
+
+	var r0 v12.SecretInterface
+	if returnFunc, ok := ret.Get(0).(func(string) v12.SecretInterface); ok {
+		r0 = returnFunc(namespace)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(v12.SecretInterface)
+		}
+	}
+	return r0
+}
+
+// mockCoreV1Interface_Secrets_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Secrets'
+type mockCoreV1Interface_Secrets_Call struct {
+	*mock.Call
+}
+
+// Secrets is a helper method to define mock.On call
+//   - namespace string
+func (_e *mockCoreV1Interface_Expecter) Secrets(namespace any) *mockCoreV1Interface_Secrets_Call {
+	return &mockCoreV1Interface_Secrets_Call{Call: _e.mock.On("Secrets", namespace)}
+}
+
+func (_c *mockCoreV1Interface_Secrets_Call) Run(run func(namespace string)) *mockCoreV1Interface_Secrets_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 string
+		if args[0] != nil {
+			arg0 = args[0].(string)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *mockCoreV1Interface_Secrets_Call) Return(secretInterface v12.SecretInterface) *mockCoreV1Interface_Secrets_Call {
+	_c.Call.Return(secretInterface)
+	return _c
+}
+
+func (_c *mockCoreV1Interface_Secrets_Call) RunAndReturn(run func(namespace string) v12.SecretInterface) *mockCoreV1Interface_Secrets_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// ServiceAccounts provides a mock function for the type mockCoreV1Interface
+func (_mock *mockCoreV1Interface) ServiceAccounts(namespace string) v12.ServiceAccountInterface {
+	ret := _mock.Called(namespace)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ServiceAccounts")
+	}
+
+	var r0 v12.ServiceAccountInterface
+	if returnFunc, ok := ret.Get(0).(func(string) v12.ServiceAccountInterface); ok {
+		r0 = returnFunc(namespace)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(v12.ServiceAccountInterface)
+		}
+	}
+	return r0
+}
+
+// mockCoreV1Interface_ServiceAccounts_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ServiceAccounts'
+type mockCoreV1Interface_ServiceAccounts_Call struct {
+	*mock.Call
+}
+
+// ServiceAccounts is a helper method to define mock.On call
+//   - namespace string
+func (_e *mockCoreV1Interface_Expecter) ServiceAccounts(namespace any) *mockCoreV1Interface_ServiceAccounts_Call {
+	return &mockCoreV1Interface_ServiceAccounts_Call{Call: _e.mock.On("ServiceAccounts", namespace)}
+}
+
+func (_c *mockCoreV1Interface_ServiceAccounts_Call) Run(run func(namespace string)) *mockCoreV1Interface_ServiceAccounts_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 string
+		if args[0] != nil {
+			arg0 = args[0].(string)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *mockCoreV1Interface_ServiceAccounts_Call) Return(serviceAccountInterface v12.ServiceAccountInterface) *mockCoreV1Interface_ServiceAccounts_Call {
+	_c.Call.Return(serviceAccountInterface)
+	return _c
+}
+
+func (_c *mockCoreV1Interface_ServiceAccounts_Call) RunAndReturn(run func(namespace string) v12.ServiceAccountInterface) *mockCoreV1Interface_ServiceAccounts_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// Services provides a mock function for the type mockCoreV1Interface
+func (_mock *mockCoreV1Interface) Services(namespace string) v12.ServiceInterface {
+	ret := _mock.Called(namespace)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Services")
+	}
+
+	var r0 v12.ServiceInterface
+	if returnFunc, ok := ret.Get(0).(func(string) v12.ServiceInterface); ok {
+		r0 = returnFunc(namespace)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(v12.ServiceInterface)
+		}
+	}
+	return r0
+}
+
+// mockCoreV1Interface_Services_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Services'
+type mockCoreV1Interface_Services_Call struct {
+	*mock.Call
+}
+
+// Services is a helper method to define mock.On call
+//   - namespace string
+func (_e *mockCoreV1Interface_Expecter) Services(namespace any) *mockCoreV1Interface_Services_Call {
+	return &mockCoreV1Interface_Services_Call{Call: _e.mock.On("Services", namespace)}
+}
+
+func (_c *mockCoreV1Interface_Services_Call) Run(run func(namespace string)) *mockCoreV1Interface_Services_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 string
+		if args[0] != nil {
+			arg0 = args[0].(string)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *mockCoreV1Interface_Services_Call) Return(serviceInterface v12.ServiceInterface) *mockCoreV1Interface_Services_Call {
+	_c.Call.Return(serviceInterface)
+	return _c
+}
+
+func (_c *mockCoreV1Interface_Services_Call) RunAndReturn(run func(namespace string) v12.ServiceInterface) *mockCoreV1Interface_Services_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// newMockAppsV1Interface creates a new instance of mockAppsV1Interface. It also registers a testing interface on the mock and a cleanup function to assert the mocks expectations.
+// The first argument is typically a *testing.T value.
+func newMockAppsV1Interface(t interface {
+	mock.TestingT
+	Cleanup(func())
+}) *mockAppsV1Interface {
+	if helper, ok := t.(interface{ Helper() }); ok {
+		helper.Helper()
+	}
+
+	mock := &mockAppsV1Interface{}
+	mock.Mock.Test(t)
+
+	t.Cleanup(func() {
+		if helper, ok := t.(interface{ Helper() }); ok {
+			helper.Helper()
+		}
+		mock.AssertExpectations(t)
+	})
+
+	return mock
+}
+
+// mockAppsV1Interface is an autogenerated mock type for the appsV1Interface type
+type mockAppsV1Interface struct {
+	mock.Mock
+}
+
+type mockAppsV1Interface_Expecter struct {
+	mock *mock.Mock
+}
+
+func (_m *mockAppsV1Interface) EXPECT() *mockAppsV1Interface_Expecter {
+	return &mockAppsV1Interface_Expecter{mock: &_m.Mock}
+}
+
+// ControllerRevisions provides a mock function for the type mockAppsV1Interface
+func (_mock *mockAppsV1Interface) ControllerRevisions(namespace string) v13.ControllerRevisionInterface {
+	ret := _mock.Called(namespace)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ControllerRevisions")
+	}
+
+	var r0 v13.ControllerRevisionInterface
+	if returnFunc, ok := ret.Get(0).(func(string) v13.ControllerRevisionInterface); ok {
+		r0 = returnFunc(namespace)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(v13.ControllerRevisionInterface)
+		}
+	}
+	return r0
+}
+
+// mockAppsV1Interface_ControllerRevisions_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ControllerRevisions'
+type mockAppsV1Interface_ControllerRevisions_Call struct {
+	*mock.Call
+}
+
+// ControllerRevisions is a helper method to define mock.On call
+//   - namespace string
+func (_e *mockAppsV1Interface_Expecter) ControllerRevisions(namespace any) *mockAppsV1Interface_ControllerRevisions_Call {
+	return &mockAppsV1Interface_ControllerRevisions_Call{Call: _e.mock.On("ControllerRevisions", namespace)}
+}
+
+func (_c *mockAppsV1Interface_ControllerRevisions_Call) Run(run func(namespace string)) *mockAppsV1Interface_ControllerRevisions_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 string
+		if args[0] != nil {
+			arg0 = args[0].(string)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *mockAppsV1Interface_ControllerRevisions_Call) Return(controllerRevisionInterface v13.ControllerRevisionInterface) *mockAppsV1Interface_ControllerRevisions_Call {
+	_c.Call.Return(controllerRevisionInterface)
+	return _c
+}
+
+func (_c *mockAppsV1Interface_ControllerRevisions_Call) RunAndReturn(run func(namespace string) v13.ControllerRevisionInterface) *mockAppsV1Interface_ControllerRevisions_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// DaemonSets provides a mock function for the type mockAppsV1Interface
+func (_mock *mockAppsV1Interface) DaemonSets(namespace string) v13.DaemonSetInterface {
+	ret := _mock.Called(namespace)
+
+	if len(ret) == 0 {
+		panic("no return value specified for DaemonSets")
+	}
+
+	var r0 v13.DaemonSetInterface
+	if returnFunc, ok := ret.Get(0).(func(string) v13.DaemonSetInterface); ok {
+		r0 = returnFunc(namespace)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(v13.DaemonSetInterface)
+		}
+	}
+	return r0
+}
+
+// mockAppsV1Interface_DaemonSets_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'DaemonSets'
+type mockAppsV1Interface_DaemonSets_Call struct {
+	*mock.Call
+}
+
+// DaemonSets is a helper method to define mock.On call
+//   - namespace string
+func (_e *mockAppsV1Interface_Expecter) DaemonSets(namespace any) *mockAppsV1Interface_DaemonSets_Call {
+	return &mockAppsV1Interface_DaemonSets_Call{Call: _e.mock.On("DaemonSets", namespace)}
+}
+
+func (_c *mockAppsV1Interface_DaemonSets_Call) Run(run func(namespace string)) *mockAppsV1Interface_DaemonSets_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 string
+		if args[0] != nil {
+			arg0 = args[0].(string)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *mockAppsV1Interface_DaemonSets_Call) Return(daemonSetInterface v13.DaemonSetInterface) *mockAppsV1Interface_DaemonSets_Call {
+	_c.Call.Return(daemonSetInterface)
+	return _c
+}
+
+func (_c *mockAppsV1Interface_DaemonSets_Call) RunAndReturn(run func(namespace string) v13.DaemonSetInterface) *mockAppsV1Interface_DaemonSets_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// Deployments provides a mock function for the type mockAppsV1Interface
+func (_mock *mockAppsV1Interface) Deployments(namespace string) v13.DeploymentInterface {
+	ret := _mock.Called(namespace)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Deployments")
+	}
+
+	var r0 v13.DeploymentInterface
+	if returnFunc, ok := ret.Get(0).(func(string) v13.DeploymentInterface); ok {
+		r0 = returnFunc(namespace)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(v13.DeploymentInterface)
+		}
+	}
+	return r0
+}
+
+// mockAppsV1Interface_Deployments_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Deployments'
+type mockAppsV1Interface_Deployments_Call struct {
+	*mock.Call
+}
+
+// Deployments is a helper method to define mock.On call
+//   - namespace string
+func (_e *mockAppsV1Interface_Expecter) Deployments(namespace any) *mockAppsV1Interface_Deployments_Call {
+	return &mockAppsV1Interface_Deployments_Call{Call: _e.mock.On("Deployments", namespace)}
+}
+
+func (_c *mockAppsV1Interface_Deployments_Call) Run(run func(namespace string)) *mockAppsV1Interface_Deployments_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 string
+		if args[0] != nil {
+			arg0 = args[0].(string)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *mockAppsV1Interface_Deployments_Call) Return(deploymentInterface v13.DeploymentInterface) *mockAppsV1Interface_Deployments_Call {
+	_c.Call.Return(deploymentInterface)
+	return _c
+}
+
+func (_c *mockAppsV1Interface_Deployments_Call) RunAndReturn(run func(namespace string) v13.DeploymentInterface) *mockAppsV1Interface_Deployments_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// RESTClient provides a mock function for the type mockAppsV1Interface
+func (_mock *mockAppsV1Interface) RESTClient() rest.Interface {
+	ret := _mock.Called()
+
+	if len(ret) == 0 {
+		panic("no return value specified for RESTClient")
+	}
+
+	var r0 rest.Interface
+	if returnFunc, ok := ret.Get(0).(func() rest.Interface); ok {
+		r0 = returnFunc()
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(rest.Interface)
+		}
+	}
+	return r0
+}
+
+// mockAppsV1Interface_RESTClient_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'RESTClient'
+type mockAppsV1Interface_RESTClient_Call struct {
+	*mock.Call
+}
+
+// RESTClient is a helper method to define mock.On call
+func (_e *mockAppsV1Interface_Expecter) RESTClient() *mockAppsV1Interface_RESTClient_Call {
+	return &mockAppsV1Interface_RESTClient_Call{Call: _e.mock.On("RESTClient")}
+}
+
+func (_c *mockAppsV1Interface_RESTClient_Call) Run(run func()) *mockAppsV1Interface_RESTClient_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run()
+	})
+	return _c
+}
+
+func (_c *mockAppsV1Interface_RESTClient_Call) Return(interfaceParam rest.Interface) *mockAppsV1Interface_RESTClient_Call {
+	_c.Call.Return(interfaceParam)
+	return _c
+}
+
+func (_c *mockAppsV1Interface_RESTClient_Call) RunAndReturn(run func() rest.Interface) *mockAppsV1Interface_RESTClient_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// ReplicaSets provides a mock function for the type mockAppsV1Interface
+func (_mock *mockAppsV1Interface) ReplicaSets(namespace string) v13.ReplicaSetInterface {
+	ret := _mock.Called(namespace)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ReplicaSets")
+	}
+
+	var r0 v13.ReplicaSetInterface
+	if returnFunc, ok := ret.Get(0).(func(string) v13.ReplicaSetInterface); ok {
+		r0 = returnFunc(namespace)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(v13.ReplicaSetInterface)
+		}
+	}
+	return r0
+}
+
+// mockAppsV1Interface_ReplicaSets_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ReplicaSets'
+type mockAppsV1Interface_ReplicaSets_Call struct {
+	*mock.Call
+}
+
+// ReplicaSets is a helper method to define mock.On call
+//   - namespace string
+func (_e *mockAppsV1Interface_Expecter) ReplicaSets(namespace any) *mockAppsV1Interface_ReplicaSets_Call {
+	return &mockAppsV1Interface_ReplicaSets_Call{Call: _e.mock.On("ReplicaSets", namespace)}
+}
+
+func (_c *mockAppsV1Interface_ReplicaSets_Call) Run(run func(namespace string)) *mockAppsV1Interface_ReplicaSets_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 string
+		if args[0] != nil {
+			arg0 = args[0].(string)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *mockAppsV1Interface_ReplicaSets_Call) Return(replicaSetInterface v13.ReplicaSetInterface) *mockAppsV1Interface_ReplicaSets_Call {
+	_c.Call.Return(replicaSetInterface)
+	return _c
+}
+
+func (_c *mockAppsV1Interface_ReplicaSets_Call) RunAndReturn(run func(namespace string) v13.ReplicaSetInterface) *mockAppsV1Interface_ReplicaSets_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// StatefulSets provides a mock function for the type mockAppsV1Interface
+func (_mock *mockAppsV1Interface) StatefulSets(namespace string) v13.StatefulSetInterface {
+	ret := _mock.Called(namespace)
+
+	if len(ret) == 0 {
+		panic("no return value specified for StatefulSets")
+	}
+
+	var r0 v13.StatefulSetInterface
+	if returnFunc, ok := ret.Get(0).(func(string) v13.StatefulSetInterface); ok {
+		r0 = returnFunc(namespace)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(v13.StatefulSetInterface)
+		}
+	}
+	return r0
+}
+
+// mockAppsV1Interface_StatefulSets_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'StatefulSets'
+type mockAppsV1Interface_StatefulSets_Call struct {
+	*mock.Call
+}
+
+// StatefulSets is a helper method to define mock.On call
+//   - namespace string
+func (_e *mockAppsV1Interface_Expecter) StatefulSets(namespace any) *mockAppsV1Interface_StatefulSets_Call {
+	return &mockAppsV1Interface_StatefulSets_Call{Call: _e.mock.On("StatefulSets", namespace)}
+}
+
+func (_c *mockAppsV1Interface_StatefulSets_Call) Run(run func(namespace string)) *mockAppsV1Interface_StatefulSets_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 string
+		if args[0] != nil {
+			arg0 = args[0].(string)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *mockAppsV1Interface_StatefulSets_Call) Return(statefulSetInterface v13.StatefulSetInterface) *mockAppsV1Interface_StatefulSets_Call {
+	_c.Call.Return(statefulSetInterface)
+	return _c
+}
+
+func (_c *mockAppsV1Interface_StatefulSets_Call) RunAndReturn(run func(namespace string) v13.StatefulSetInterface) *mockAppsV1Interface_StatefulSets_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// newMockBatchV1Interface creates a new instance of mockBatchV1Interface. It also registers a testing interface on the mock and a cleanup function to assert the mocks expectations.
+// The first argument is typically a *testing.T value.
+func newMockBatchV1Interface(t interface {
+	mock.TestingT
+	Cleanup(func())
+}) *mockBatchV1Interface {
+	if helper, ok := t.(interface{ Helper() }); ok {
+		helper.Helper()
+	}
+
+	mock := &mockBatchV1Interface{}
+	mock.Mock.Test(t)
+
+	t.Cleanup(func() {
+		if helper, ok := t.(interface{ Helper() }); ok {
+			helper.Helper()
+		}
+		mock.AssertExpectations(t)
+	})
+
+	return mock
+}
+
+// mockBatchV1Interface is an autogenerated mock type for the batchV1Interface type
+type mockBatchV1Interface struct {
+	mock.Mock
+}
+
+type mockBatchV1Interface_Expecter struct {
+	mock *mock.Mock
+}
+
+func (_m *mockBatchV1Interface) EXPECT() *mockBatchV1Interface_Expecter {
+	return &mockBatchV1Interface_Expecter{mock: &_m.Mock}
+}
+
+// CronJobs provides a mock function for the type mockBatchV1Interface
+func (_mock *mockBatchV1Interface) CronJobs(namespace string) v14.CronJobInterface {
+	ret := _mock.Called(namespace)
+
+	if len(ret) == 0 {
+		panic("no return value specified for CronJobs")
+	}
+
+	var r0 v14.CronJobInterface
+	if returnFunc, ok := ret.Get(0).(func(string) v14.CronJobInterface); ok {
+		r0 = returnFunc(namespace)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(v14.CronJobInterface)
+		}
+	}
+	return r0
+}
+
+// mockBatchV1Interface_CronJobs_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CronJobs'
+type mockBatchV1Interface_CronJobs_Call struct {
+	*mock.Call
+}
+
+// CronJobs is a helper method to define mock.On call
+//   - namespace string
+func (_e *mockBatchV1Interface_Expecter) CronJobs(namespace any) *mockBatchV1Interface_CronJobs_Call {
+	return &mockBatchV1Interface_CronJobs_Call{Call: _e.mock.On("CronJobs", namespace)}
+}
+
+func (_c *mockBatchV1Interface_CronJobs_Call) Run(run func(namespace string)) *mockBatchV1Interface_CronJobs_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 string
+		if args[0] != nil {
+			arg0 = args[0].(string)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *mockBatchV1Interface_CronJobs_Call) Return(cronJobInterface v14.CronJobInterface) *mockBatchV1Interface_CronJobs_Call {
+	_c.Call.Return(cronJobInterface)
+	return _c
+}
+
+func (_c *mockBatchV1Interface_CronJobs_Call) RunAndReturn(run func(namespace string) v14.CronJobInterface) *mockBatchV1Interface_CronJobs_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// Jobs provides a mock function for the type mockBatchV1Interface
+func (_mock *mockBatchV1Interface) Jobs(namespace string) v14.JobInterface {
+	ret := _mock.Called(namespace)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Jobs")
+	}
+
+	var r0 v14.JobInterface
+	if returnFunc, ok := ret.Get(0).(func(string) v14.JobInterface); ok {
+		r0 = returnFunc(namespace)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(v14.JobInterface)
+		}
+	}
+	return r0
+}
+
+// mockBatchV1Interface_Jobs_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Jobs'
+type mockBatchV1Interface_Jobs_Call struct {
+	*mock.Call
+}
+
+// Jobs is a helper method to define mock.On call
+//   - namespace string
+func (_e *mockBatchV1Interface_Expecter) Jobs(namespace any) *mockBatchV1Interface_Jobs_Call {
+	return &mockBatchV1Interface_Jobs_Call{Call: _e.mock.On("Jobs", namespace)}
+}
+
+func (_c *mockBatchV1Interface_Jobs_Call) Run(run func(namespace string)) *mockBatchV1Interface_Jobs_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 string
+		if args[0] != nil {
+			arg0 = args[0].(string)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *mockBatchV1Interface_Jobs_Call) Return(jobInterface v14.JobInterface) *mockBatchV1Interface_Jobs_Call {
+	_c.Call.Return(jobInterface)
+	return _c
+}
+
+func (_c *mockBatchV1Interface_Jobs_Call) RunAndReturn(run func(namespace string) v14.JobInterface) *mockBatchV1Interface_Jobs_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// RESTClient provides a mock function for the type mockBatchV1Interface
+func (_mock *mockBatchV1Interface) RESTClient() rest.Interface {
+	ret := _mock.Called()
+
+	if len(ret) == 0 {
+		panic("no return value specified for RESTClient")
+	}
+
+	var r0 rest.Interface
+	if returnFunc, ok := ret.Get(0).(func() rest.Interface); ok {
+		r0 = returnFunc()
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(rest.Interface)
+		}
+	}
+	return r0
+}
+
+// mockBatchV1Interface_RESTClient_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'RESTClient'
+type mockBatchV1Interface_RESTClient_Call struct {
+	*mock.Call
+}
+
+// RESTClient is a helper method to define mock.On call
+func (_e *mockBatchV1Interface_Expecter) RESTClient() *mockBatchV1Interface_RESTClient_Call {
+	return &mockBatchV1Interface_RESTClient_Call{Call: _e.mock.On("RESTClient")}
+}
+
+func (_c *mockBatchV1Interface_RESTClient_Call) Run(run func()) *mockBatchV1Interface_RESTClient_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run()
+	})
+	return _c
+}
+
+func (_c *mockBatchV1Interface_RESTClient_Call) Return(interfaceParam rest.Interface) *mockBatchV1Interface_RESTClient_Call {
+	_c.Call.Return(interfaceParam)
+	return _c
+}
+
+func (_c *mockBatchV1Interface_RESTClient_Call) RunAndReturn(run func() rest.Interface) *mockBatchV1Interface_RESTClient_Call {
+	_c.Call.Return(run)
+	return _c
+}
 
 // newMockClusterClient creates a new instance of mockClusterClient. It also registers a testing interface on the mock and a cleanup function to assert the mocks expectations.
 // The first argument is typically a *testing.T value.
@@ -110,19 +2251,19 @@ func (_m *mockClusterClient) EXPECT() *mockClusterClient_Expecter {
 }
 
 // AdmissionregistrationV1 provides a mock function for the type mockClusterClient
-func (_mock *mockClusterClient) AdmissionregistrationV1() v1.AdmissionregistrationV1Interface {
+func (_mock *mockClusterClient) AdmissionregistrationV1() v15.AdmissionregistrationV1Interface {
 	ret := _mock.Called()
 
 	if len(ret) == 0 {
 		panic("no return value specified for AdmissionregistrationV1")
 	}
 
-	var r0 v1.AdmissionregistrationV1Interface
-	if returnFunc, ok := ret.Get(0).(func() v1.AdmissionregistrationV1Interface); ok {
+	var r0 v15.AdmissionregistrationV1Interface
+	if returnFunc, ok := ret.Get(0).(func() v15.AdmissionregistrationV1Interface); ok {
 		r0 = returnFunc()
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(v1.AdmissionregistrationV1Interface)
+			r0 = ret.Get(0).(v15.AdmissionregistrationV1Interface)
 		}
 	}
 	return r0
@@ -145,12 +2286,12 @@ func (_c *mockClusterClient_AdmissionregistrationV1_Call) Run(run func()) *mockC
 	return _c
 }
 
-func (_c *mockClusterClient_AdmissionregistrationV1_Call) Return(admissionregistrationV1Interface v1.AdmissionregistrationV1Interface) *mockClusterClient_AdmissionregistrationV1_Call {
+func (_c *mockClusterClient_AdmissionregistrationV1_Call) Return(admissionregistrationV1Interface v15.AdmissionregistrationV1Interface) *mockClusterClient_AdmissionregistrationV1_Call {
 	_c.Call.Return(admissionregistrationV1Interface)
 	return _c
 }
 
-func (_c *mockClusterClient_AdmissionregistrationV1_Call) RunAndReturn(run func() v1.AdmissionregistrationV1Interface) *mockClusterClient_AdmissionregistrationV1_Call {
+func (_c *mockClusterClient_AdmissionregistrationV1_Call) RunAndReturn(run func() v15.AdmissionregistrationV1Interface) *mockClusterClient_AdmissionregistrationV1_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -248,19 +2389,19 @@ func (_c *mockClusterClient_AdmissionregistrationV1beta1_Call) RunAndReturn(run 
 }
 
 // AppsV1 provides a mock function for the type mockClusterClient
-func (_mock *mockClusterClient) AppsV1() v10.AppsV1Interface {
+func (_mock *mockClusterClient) AppsV1() v13.AppsV1Interface {
 	ret := _mock.Called()
 
 	if len(ret) == 0 {
 		panic("no return value specified for AppsV1")
 	}
 
-	var r0 v10.AppsV1Interface
-	if returnFunc, ok := ret.Get(0).(func() v10.AppsV1Interface); ok {
+	var r0 v13.AppsV1Interface
+	if returnFunc, ok := ret.Get(0).(func() v13.AppsV1Interface); ok {
 		r0 = returnFunc()
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(v10.AppsV1Interface)
+			r0 = ret.Get(0).(v13.AppsV1Interface)
 		}
 	}
 	return r0
@@ -283,12 +2424,12 @@ func (_c *mockClusterClient_AppsV1_Call) Run(run func()) *mockClusterClient_Apps
 	return _c
 }
 
-func (_c *mockClusterClient_AppsV1_Call) Return(appsV1Interface v10.AppsV1Interface) *mockClusterClient_AppsV1_Call {
+func (_c *mockClusterClient_AppsV1_Call) Return(appsV1Interface v13.AppsV1Interface) *mockClusterClient_AppsV1_Call {
 	_c.Call.Return(appsV1Interface)
 	return _c
 }
 
-func (_c *mockClusterClient_AppsV1_Call) RunAndReturn(run func() v10.AppsV1Interface) *mockClusterClient_AppsV1_Call {
+func (_c *mockClusterClient_AppsV1_Call) RunAndReturn(run func() v13.AppsV1Interface) *mockClusterClient_AppsV1_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -386,19 +2527,19 @@ func (_c *mockClusterClient_AppsV1beta2_Call) RunAndReturn(run func() v1beta2.Ap
 }
 
 // AuthenticationV1 provides a mock function for the type mockClusterClient
-func (_mock *mockClusterClient) AuthenticationV1() v11.AuthenticationV1Interface {
+func (_mock *mockClusterClient) AuthenticationV1() v16.AuthenticationV1Interface {
 	ret := _mock.Called()
 
 	if len(ret) == 0 {
 		panic("no return value specified for AuthenticationV1")
 	}
 
-	var r0 v11.AuthenticationV1Interface
-	if returnFunc, ok := ret.Get(0).(func() v11.AuthenticationV1Interface); ok {
+	var r0 v16.AuthenticationV1Interface
+	if returnFunc, ok := ret.Get(0).(func() v16.AuthenticationV1Interface); ok {
 		r0 = returnFunc()
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(v11.AuthenticationV1Interface)
+			r0 = ret.Get(0).(v16.AuthenticationV1Interface)
 		}
 	}
 	return r0
@@ -421,12 +2562,12 @@ func (_c *mockClusterClient_AuthenticationV1_Call) Run(run func()) *mockClusterC
 	return _c
 }
 
-func (_c *mockClusterClient_AuthenticationV1_Call) Return(authenticationV1Interface v11.AuthenticationV1Interface) *mockClusterClient_AuthenticationV1_Call {
+func (_c *mockClusterClient_AuthenticationV1_Call) Return(authenticationV1Interface v16.AuthenticationV1Interface) *mockClusterClient_AuthenticationV1_Call {
 	_c.Call.Return(authenticationV1Interface)
 	return _c
 }
 
-func (_c *mockClusterClient_AuthenticationV1_Call) RunAndReturn(run func() v11.AuthenticationV1Interface) *mockClusterClient_AuthenticationV1_Call {
+func (_c *mockClusterClient_AuthenticationV1_Call) RunAndReturn(run func() v16.AuthenticationV1Interface) *mockClusterClient_AuthenticationV1_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -524,19 +2665,19 @@ func (_c *mockClusterClient_AuthenticationV1beta1_Call) RunAndReturn(run func() 
 }
 
 // AuthorizationV1 provides a mock function for the type mockClusterClient
-func (_mock *mockClusterClient) AuthorizationV1() v12.AuthorizationV1Interface {
+func (_mock *mockClusterClient) AuthorizationV1() v17.AuthorizationV1Interface {
 	ret := _mock.Called()
 
 	if len(ret) == 0 {
 		panic("no return value specified for AuthorizationV1")
 	}
 
-	var r0 v12.AuthorizationV1Interface
-	if returnFunc, ok := ret.Get(0).(func() v12.AuthorizationV1Interface); ok {
+	var r0 v17.AuthorizationV1Interface
+	if returnFunc, ok := ret.Get(0).(func() v17.AuthorizationV1Interface); ok {
 		r0 = returnFunc()
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(v12.AuthorizationV1Interface)
+			r0 = ret.Get(0).(v17.AuthorizationV1Interface)
 		}
 	}
 	return r0
@@ -559,12 +2700,12 @@ func (_c *mockClusterClient_AuthorizationV1_Call) Run(run func()) *mockClusterCl
 	return _c
 }
 
-func (_c *mockClusterClient_AuthorizationV1_Call) Return(authorizationV1Interface v12.AuthorizationV1Interface) *mockClusterClient_AuthorizationV1_Call {
+func (_c *mockClusterClient_AuthorizationV1_Call) Return(authorizationV1Interface v17.AuthorizationV1Interface) *mockClusterClient_AuthorizationV1_Call {
 	_c.Call.Return(authorizationV1Interface)
 	return _c
 }
 
-func (_c *mockClusterClient_AuthorizationV1_Call) RunAndReturn(run func() v12.AuthorizationV1Interface) *mockClusterClient_AuthorizationV1_Call {
+func (_c *mockClusterClient_AuthorizationV1_Call) RunAndReturn(run func() v17.AuthorizationV1Interface) *mockClusterClient_AuthorizationV1_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -616,19 +2757,19 @@ func (_c *mockClusterClient_AuthorizationV1beta1_Call) RunAndReturn(run func() v
 }
 
 // AutoscalingV1 provides a mock function for the type mockClusterClient
-func (_mock *mockClusterClient) AutoscalingV1() v13.AutoscalingV1Interface {
+func (_mock *mockClusterClient) AutoscalingV1() v18.AutoscalingV1Interface {
 	ret := _mock.Called()
 
 	if len(ret) == 0 {
 		panic("no return value specified for AutoscalingV1")
 	}
 
-	var r0 v13.AutoscalingV1Interface
-	if returnFunc, ok := ret.Get(0).(func() v13.AutoscalingV1Interface); ok {
+	var r0 v18.AutoscalingV1Interface
+	if returnFunc, ok := ret.Get(0).(func() v18.AutoscalingV1Interface); ok {
 		r0 = returnFunc()
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(v13.AutoscalingV1Interface)
+			r0 = ret.Get(0).(v18.AutoscalingV1Interface)
 		}
 	}
 	return r0
@@ -651,12 +2792,12 @@ func (_c *mockClusterClient_AutoscalingV1_Call) Run(run func()) *mockClusterClie
 	return _c
 }
 
-func (_c *mockClusterClient_AutoscalingV1_Call) Return(autoscalingV1Interface v13.AutoscalingV1Interface) *mockClusterClient_AutoscalingV1_Call {
+func (_c *mockClusterClient_AutoscalingV1_Call) Return(autoscalingV1Interface v18.AutoscalingV1Interface) *mockClusterClient_AutoscalingV1_Call {
 	_c.Call.Return(autoscalingV1Interface)
 	return _c
 }
 
-func (_c *mockClusterClient_AutoscalingV1_Call) RunAndReturn(run func() v13.AutoscalingV1Interface) *mockClusterClient_AutoscalingV1_Call {
+func (_c *mockClusterClient_AutoscalingV1_Call) RunAndReturn(run func() v18.AutoscalingV1Interface) *mockClusterClient_AutoscalingV1_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -708,19 +2849,19 @@ func (_c *mockClusterClient_AutoscalingV2_Call) RunAndReturn(run func() v2.Autos
 }
 
 // BackupSchedules provides a mock function for the type mockClusterClient
-func (_mock *mockClusterClient) BackupSchedules(namespace string) v14.BackupScheduleInterface {
+func (_mock *mockClusterClient) BackupSchedules(namespace string) v19.BackupScheduleInterface {
 	ret := _mock.Called(namespace)
 
 	if len(ret) == 0 {
 		panic("no return value specified for BackupSchedules")
 	}
 
-	var r0 v14.BackupScheduleInterface
-	if returnFunc, ok := ret.Get(0).(func(string) v14.BackupScheduleInterface); ok {
+	var r0 v19.BackupScheduleInterface
+	if returnFunc, ok := ret.Get(0).(func(string) v19.BackupScheduleInterface); ok {
 		r0 = returnFunc(namespace)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(v14.BackupScheduleInterface)
+			r0 = ret.Get(0).(v19.BackupScheduleInterface)
 		}
 	}
 	return r0
@@ -750,30 +2891,30 @@ func (_c *mockClusterClient_BackupSchedules_Call) Run(run func(namespace string)
 	return _c
 }
 
-func (_c *mockClusterClient_BackupSchedules_Call) Return(backupScheduleInterface v14.BackupScheduleInterface) *mockClusterClient_BackupSchedules_Call {
+func (_c *mockClusterClient_BackupSchedules_Call) Return(backupScheduleInterface v19.BackupScheduleInterface) *mockClusterClient_BackupSchedules_Call {
 	_c.Call.Return(backupScheduleInterface)
 	return _c
 }
 
-func (_c *mockClusterClient_BackupSchedules_Call) RunAndReturn(run func(namespace string) v14.BackupScheduleInterface) *mockClusterClient_BackupSchedules_Call {
+func (_c *mockClusterClient_BackupSchedules_Call) RunAndReturn(run func(namespace string) v19.BackupScheduleInterface) *mockClusterClient_BackupSchedules_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Backups provides a mock function for the type mockClusterClient
-func (_mock *mockClusterClient) Backups(namespace string) v14.BackupInterface {
+func (_mock *mockClusterClient) Backups(namespace string) v19.BackupInterface {
 	ret := _mock.Called(namespace)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Backups")
 	}
 
-	var r0 v14.BackupInterface
-	if returnFunc, ok := ret.Get(0).(func(string) v14.BackupInterface); ok {
+	var r0 v19.BackupInterface
+	if returnFunc, ok := ret.Get(0).(func(string) v19.BackupInterface); ok {
 		r0 = returnFunc(namespace)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(v14.BackupInterface)
+			r0 = ret.Get(0).(v19.BackupInterface)
 		}
 	}
 	return r0
@@ -803,30 +2944,30 @@ func (_c *mockClusterClient_Backups_Call) Run(run func(namespace string)) *mockC
 	return _c
 }
 
-func (_c *mockClusterClient_Backups_Call) Return(backupInterface v14.BackupInterface) *mockClusterClient_Backups_Call {
+func (_c *mockClusterClient_Backups_Call) Return(backupInterface v19.BackupInterface) *mockClusterClient_Backups_Call {
 	_c.Call.Return(backupInterface)
 	return _c
 }
 
-func (_c *mockClusterClient_Backups_Call) RunAndReturn(run func(namespace string) v14.BackupInterface) *mockClusterClient_Backups_Call {
+func (_c *mockClusterClient_Backups_Call) RunAndReturn(run func(namespace string) v19.BackupInterface) *mockClusterClient_Backups_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // BatchV1 provides a mock function for the type mockClusterClient
-func (_mock *mockClusterClient) BatchV1() v15.BatchV1Interface {
+func (_mock *mockClusterClient) BatchV1() v14.BatchV1Interface {
 	ret := _mock.Called()
 
 	if len(ret) == 0 {
 		panic("no return value specified for BatchV1")
 	}
 
-	var r0 v15.BatchV1Interface
-	if returnFunc, ok := ret.Get(0).(func() v15.BatchV1Interface); ok {
+	var r0 v14.BatchV1Interface
+	if returnFunc, ok := ret.Get(0).(func() v14.BatchV1Interface); ok {
 		r0 = returnFunc()
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(v15.BatchV1Interface)
+			r0 = ret.Get(0).(v14.BatchV1Interface)
 		}
 	}
 	return r0
@@ -849,12 +2990,12 @@ func (_c *mockClusterClient_BatchV1_Call) Run(run func()) *mockClusterClient_Bat
 	return _c
 }
 
-func (_c *mockClusterClient_BatchV1_Call) Return(batchV1Interface v15.BatchV1Interface) *mockClusterClient_BatchV1_Call {
+func (_c *mockClusterClient_BatchV1_Call) Return(batchV1Interface v14.BatchV1Interface) *mockClusterClient_BatchV1_Call {
 	_c.Call.Return(batchV1Interface)
 	return _c
 }
 
-func (_c *mockClusterClient_BatchV1_Call) RunAndReturn(run func() v15.BatchV1Interface) *mockClusterClient_BatchV1_Call {
+func (_c *mockClusterClient_BatchV1_Call) RunAndReturn(run func() v14.BatchV1Interface) *mockClusterClient_BatchV1_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -906,19 +3047,19 @@ func (_c *mockClusterClient_BatchV1beta1_Call) RunAndReturn(run func() v1beta13.
 }
 
 // CertificatesV1 provides a mock function for the type mockClusterClient
-func (_mock *mockClusterClient) CertificatesV1() v16.CertificatesV1Interface {
+func (_mock *mockClusterClient) CertificatesV1() v110.CertificatesV1Interface {
 	ret := _mock.Called()
 
 	if len(ret) == 0 {
 		panic("no return value specified for CertificatesV1")
 	}
 
-	var r0 v16.CertificatesV1Interface
-	if returnFunc, ok := ret.Get(0).(func() v16.CertificatesV1Interface); ok {
+	var r0 v110.CertificatesV1Interface
+	if returnFunc, ok := ret.Get(0).(func() v110.CertificatesV1Interface); ok {
 		r0 = returnFunc()
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(v16.CertificatesV1Interface)
+			r0 = ret.Get(0).(v110.CertificatesV1Interface)
 		}
 	}
 	return r0
@@ -941,12 +3082,12 @@ func (_c *mockClusterClient_CertificatesV1_Call) Run(run func()) *mockClusterCli
 	return _c
 }
 
-func (_c *mockClusterClient_CertificatesV1_Call) Return(certificatesV1Interface v16.CertificatesV1Interface) *mockClusterClient_CertificatesV1_Call {
+func (_c *mockClusterClient_CertificatesV1_Call) Return(certificatesV1Interface v110.CertificatesV1Interface) *mockClusterClient_CertificatesV1_Call {
 	_c.Call.Return(certificatesV1Interface)
 	return _c
 }
 
-func (_c *mockClusterClient_CertificatesV1_Call) RunAndReturn(run func() v16.CertificatesV1Interface) *mockClusterClient_CertificatesV1_Call {
+func (_c *mockClusterClient_CertificatesV1_Call) RunAndReturn(run func() v110.CertificatesV1Interface) *mockClusterClient_CertificatesV1_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1097,19 +3238,19 @@ func (_c *mockClusterClient_Components_Call) RunAndReturn(run func(namespace str
 }
 
 // CoordinationV1 provides a mock function for the type mockClusterClient
-func (_mock *mockClusterClient) CoordinationV1() v17.CoordinationV1Interface {
+func (_mock *mockClusterClient) CoordinationV1() v111.CoordinationV1Interface {
 	ret := _mock.Called()
 
 	if len(ret) == 0 {
 		panic("no return value specified for CoordinationV1")
 	}
 
-	var r0 v17.CoordinationV1Interface
-	if returnFunc, ok := ret.Get(0).(func() v17.CoordinationV1Interface); ok {
+	var r0 v111.CoordinationV1Interface
+	if returnFunc, ok := ret.Get(0).(func() v111.CoordinationV1Interface); ok {
 		r0 = returnFunc()
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(v17.CoordinationV1Interface)
+			r0 = ret.Get(0).(v111.CoordinationV1Interface)
 		}
 	}
 	return r0
@@ -1132,12 +3273,12 @@ func (_c *mockClusterClient_CoordinationV1_Call) Run(run func()) *mockClusterCli
 	return _c
 }
 
-func (_c *mockClusterClient_CoordinationV1_Call) Return(coordinationV1Interface v17.CoordinationV1Interface) *mockClusterClient_CoordinationV1_Call {
+func (_c *mockClusterClient_CoordinationV1_Call) Return(coordinationV1Interface v111.CoordinationV1Interface) *mockClusterClient_CoordinationV1_Call {
 	_c.Call.Return(coordinationV1Interface)
 	return _c
 }
 
-func (_c *mockClusterClient_CoordinationV1_Call) RunAndReturn(run func() v17.CoordinationV1Interface) *mockClusterClient_CoordinationV1_Call {
+func (_c *mockClusterClient_CoordinationV1_Call) RunAndReturn(run func() v111.CoordinationV1Interface) *mockClusterClient_CoordinationV1_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1235,19 +3376,19 @@ func (_c *mockClusterClient_CoordinationV1beta1_Call) RunAndReturn(run func() v1
 }
 
 // CoreV1 provides a mock function for the type mockClusterClient
-func (_mock *mockClusterClient) CoreV1() v18.CoreV1Interface {
+func (_mock *mockClusterClient) CoreV1() v12.CoreV1Interface {
 	ret := _mock.Called()
 
 	if len(ret) == 0 {
 		panic("no return value specified for CoreV1")
 	}
 
-	var r0 v18.CoreV1Interface
-	if returnFunc, ok := ret.Get(0).(func() v18.CoreV1Interface); ok {
+	var r0 v12.CoreV1Interface
+	if returnFunc, ok := ret.Get(0).(func() v12.CoreV1Interface); ok {
 		r0 = returnFunc()
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(v18.CoreV1Interface)
+			r0 = ret.Get(0).(v12.CoreV1Interface)
 		}
 	}
 	return r0
@@ -1270,30 +3411,30 @@ func (_c *mockClusterClient_CoreV1_Call) Run(run func()) *mockClusterClient_Core
 	return _c
 }
 
-func (_c *mockClusterClient_CoreV1_Call) Return(coreV1Interface v18.CoreV1Interface) *mockClusterClient_CoreV1_Call {
+func (_c *mockClusterClient_CoreV1_Call) Return(coreV1Interface v12.CoreV1Interface) *mockClusterClient_CoreV1_Call {
 	_c.Call.Return(coreV1Interface)
 	return _c
 }
 
-func (_c *mockClusterClient_CoreV1_Call) RunAndReturn(run func() v18.CoreV1Interface) *mockClusterClient_CoreV1_Call {
+func (_c *mockClusterClient_CoreV1_Call) RunAndReturn(run func() v12.CoreV1Interface) *mockClusterClient_CoreV1_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // DebugMode provides a mock function for the type mockClusterClient
-func (_mock *mockClusterClient) DebugMode(namespace string) v19.DebugModeInterface {
+func (_mock *mockClusterClient) DebugMode(namespace string) v112.DebugModeInterface {
 	ret := _mock.Called(namespace)
 
 	if len(ret) == 0 {
 		panic("no return value specified for DebugMode")
 	}
 
-	var r0 v19.DebugModeInterface
-	if returnFunc, ok := ret.Get(0).(func(string) v19.DebugModeInterface); ok {
+	var r0 v112.DebugModeInterface
+	if returnFunc, ok := ret.Get(0).(func(string) v112.DebugModeInterface); ok {
 		r0 = returnFunc(namespace)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(v19.DebugModeInterface)
+			r0 = ret.Get(0).(v112.DebugModeInterface)
 		}
 	}
 	return r0
@@ -1323,12 +3464,12 @@ func (_c *mockClusterClient_DebugMode_Call) Run(run func(namespace string)) *moc
 	return _c
 }
 
-func (_c *mockClusterClient_DebugMode_Call) Return(debugModeInterface v19.DebugModeInterface) *mockClusterClient_DebugMode_Call {
+func (_c *mockClusterClient_DebugMode_Call) Return(debugModeInterface v112.DebugModeInterface) *mockClusterClient_DebugMode_Call {
 	_c.Call.Return(debugModeInterface)
 	return _c
 }
 
-func (_c *mockClusterClient_DebugMode_Call) RunAndReturn(run func(namespace string) v19.DebugModeInterface) *mockClusterClient_DebugMode_Call {
+func (_c *mockClusterClient_DebugMode_Call) RunAndReturn(run func(namespace string) v112.DebugModeInterface) *mockClusterClient_DebugMode_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1380,19 +3521,19 @@ func (_c *mockClusterClient_Discovery_Call) RunAndReturn(run func() discovery.Di
 }
 
 // DiscoveryV1 provides a mock function for the type mockClusterClient
-func (_mock *mockClusterClient) DiscoveryV1() v110.DiscoveryV1Interface {
+func (_mock *mockClusterClient) DiscoveryV1() v113.DiscoveryV1Interface {
 	ret := _mock.Called()
 
 	if len(ret) == 0 {
 		panic("no return value specified for DiscoveryV1")
 	}
 
-	var r0 v110.DiscoveryV1Interface
-	if returnFunc, ok := ret.Get(0).(func() v110.DiscoveryV1Interface); ok {
+	var r0 v113.DiscoveryV1Interface
+	if returnFunc, ok := ret.Get(0).(func() v113.DiscoveryV1Interface); ok {
 		r0 = returnFunc()
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(v110.DiscoveryV1Interface)
+			r0 = ret.Get(0).(v113.DiscoveryV1Interface)
 		}
 	}
 	return r0
@@ -1415,12 +3556,12 @@ func (_c *mockClusterClient_DiscoveryV1_Call) Run(run func()) *mockClusterClient
 	return _c
 }
 
-func (_c *mockClusterClient_DiscoveryV1_Call) Return(discoveryV1Interface v110.DiscoveryV1Interface) *mockClusterClient_DiscoveryV1_Call {
+func (_c *mockClusterClient_DiscoveryV1_Call) Return(discoveryV1Interface v113.DiscoveryV1Interface) *mockClusterClient_DiscoveryV1_Call {
 	_c.Call.Return(discoveryV1Interface)
 	return _c
 }
 
-func (_c *mockClusterClient_DiscoveryV1_Call) RunAndReturn(run func() v110.DiscoveryV1Interface) *mockClusterClient_DiscoveryV1_Call {
+func (_c *mockClusterClient_DiscoveryV1_Call) RunAndReturn(run func() v113.DiscoveryV1Interface) *mockClusterClient_DiscoveryV1_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1578,19 +3719,19 @@ func (_c *mockClusterClient_Dogus_Call) RunAndReturn(run func(namespace string) 
 }
 
 // EventsV1 provides a mock function for the type mockClusterClient
-func (_mock *mockClusterClient) EventsV1() v111.EventsV1Interface {
+func (_mock *mockClusterClient) EventsV1() v114.EventsV1Interface {
 	ret := _mock.Called()
 
 	if len(ret) == 0 {
 		panic("no return value specified for EventsV1")
 	}
 
-	var r0 v111.EventsV1Interface
-	if returnFunc, ok := ret.Get(0).(func() v111.EventsV1Interface); ok {
+	var r0 v114.EventsV1Interface
+	if returnFunc, ok := ret.Get(0).(func() v114.EventsV1Interface); ok {
 		r0 = returnFunc()
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(v111.EventsV1Interface)
+			r0 = ret.Get(0).(v114.EventsV1Interface)
 		}
 	}
 	return r0
@@ -1613,12 +3754,12 @@ func (_c *mockClusterClient_EventsV1_Call) Run(run func()) *mockClusterClient_Ev
 	return _c
 }
 
-func (_c *mockClusterClient_EventsV1_Call) Return(eventsV1Interface v111.EventsV1Interface) *mockClusterClient_EventsV1_Call {
+func (_c *mockClusterClient_EventsV1_Call) Return(eventsV1Interface v114.EventsV1Interface) *mockClusterClient_EventsV1_Call {
 	_c.Call.Return(eventsV1Interface)
 	return _c
 }
 
-func (_c *mockClusterClient_EventsV1_Call) RunAndReturn(run func() v111.EventsV1Interface) *mockClusterClient_EventsV1_Call {
+func (_c *mockClusterClient_EventsV1_Call) RunAndReturn(run func() v114.EventsV1Interface) *mockClusterClient_EventsV1_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1716,19 +3857,19 @@ func (_c *mockClusterClient_ExtensionsV1beta1_Call) RunAndReturn(run func() v1be
 }
 
 // FlowcontrolV1 provides a mock function for the type mockClusterClient
-func (_mock *mockClusterClient) FlowcontrolV1() v112.FlowcontrolV1Interface {
+func (_mock *mockClusterClient) FlowcontrolV1() v115.FlowcontrolV1Interface {
 	ret := _mock.Called()
 
 	if len(ret) == 0 {
 		panic("no return value specified for FlowcontrolV1")
 	}
 
-	var r0 v112.FlowcontrolV1Interface
-	if returnFunc, ok := ret.Get(0).(func() v112.FlowcontrolV1Interface); ok {
+	var r0 v115.FlowcontrolV1Interface
+	if returnFunc, ok := ret.Get(0).(func() v115.FlowcontrolV1Interface); ok {
 		r0 = returnFunc()
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(v112.FlowcontrolV1Interface)
+			r0 = ret.Get(0).(v115.FlowcontrolV1Interface)
 		}
 	}
 	return r0
@@ -1751,12 +3892,12 @@ func (_c *mockClusterClient_FlowcontrolV1_Call) Run(run func()) *mockClusterClie
 	return _c
 }
 
-func (_c *mockClusterClient_FlowcontrolV1_Call) Return(flowcontrolV1Interface v112.FlowcontrolV1Interface) *mockClusterClient_FlowcontrolV1_Call {
+func (_c *mockClusterClient_FlowcontrolV1_Call) Return(flowcontrolV1Interface v115.FlowcontrolV1Interface) *mockClusterClient_FlowcontrolV1_Call {
 	_c.Call.Return(flowcontrolV1Interface)
 	return _c
 }
 
-func (_c *mockClusterClient_FlowcontrolV1_Call) RunAndReturn(run func() v112.FlowcontrolV1Interface) *mockClusterClient_FlowcontrolV1_Call {
+func (_c *mockClusterClient_FlowcontrolV1_Call) RunAndReturn(run func() v115.FlowcontrolV1Interface) *mockClusterClient_FlowcontrolV1_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1992,7 +4133,7 @@ func (_c *mockClusterClient_LifecycleV1alpha1_Call) RunAndReturn(run func() v1al
 }
 
 // List provides a mock function for the type mockClusterClient
-func (_mock *mockClusterClient) List(ctx context.Context, opts v113.ListOptions) (*v3.BlueprintList, error) {
+func (_mock *mockClusterClient) List(ctx context.Context, opts v10.ListOptions) (*v3.BlueprintList, error) {
 	ret := _mock.Called(ctx, opts)
 
 	if len(ret) == 0 {
@@ -2001,17 +4142,17 @@ func (_mock *mockClusterClient) List(ctx context.Context, opts v113.ListOptions)
 
 	var r0 *v3.BlueprintList
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, v113.ListOptions) (*v3.BlueprintList, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, v10.ListOptions) (*v3.BlueprintList, error)); ok {
 		return returnFunc(ctx, opts)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, v113.ListOptions) *v3.BlueprintList); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, v10.ListOptions) *v3.BlueprintList); ok {
 		r0 = returnFunc(ctx, opts)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*v3.BlueprintList)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, v113.ListOptions) error); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, v10.ListOptions) error); ok {
 		r1 = returnFunc(ctx, opts)
 	} else {
 		r1 = ret.Error(1)
@@ -2026,20 +4167,20 @@ type mockClusterClient_List_Call struct {
 
 // List is a helper method to define mock.On call
 //   - ctx context.Context
-//   - opts v113.ListOptions
+//   - opts v10.ListOptions
 func (_e *mockClusterClient_Expecter) List(ctx any, opts any) *mockClusterClient_List_Call {
 	return &mockClusterClient_List_Call{Call: _e.mock.On("List", ctx, opts)}
 }
 
-func (_c *mockClusterClient_List_Call) Run(run func(ctx context.Context, opts v113.ListOptions)) *mockClusterClient_List_Call {
+func (_c *mockClusterClient_List_Call) Run(run func(ctx context.Context, opts v10.ListOptions)) *mockClusterClient_List_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
 			arg0 = args[0].(context.Context)
 		}
-		var arg1 v113.ListOptions
+		var arg1 v10.ListOptions
 		if args[1] != nil {
-			arg1 = args[1].(v113.ListOptions)
+			arg1 = args[1].(v10.ListOptions)
 		}
 		run(
 			arg0,
@@ -2054,25 +4195,25 @@ func (_c *mockClusterClient_List_Call) Return(blueprintList *v3.BlueprintList, e
 	return _c
 }
 
-func (_c *mockClusterClient_List_Call) RunAndReturn(run func(ctx context.Context, opts v113.ListOptions) (*v3.BlueprintList, error)) *mockClusterClient_List_Call {
+func (_c *mockClusterClient_List_Call) RunAndReturn(run func(ctx context.Context, opts v10.ListOptions) (*v3.BlueprintList, error)) *mockClusterClient_List_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // NetworkingV1 provides a mock function for the type mockClusterClient
-func (_mock *mockClusterClient) NetworkingV1() v114.NetworkingV1Interface {
+func (_mock *mockClusterClient) NetworkingV1() v116.NetworkingV1Interface {
 	ret := _mock.Called()
 
 	if len(ret) == 0 {
 		panic("no return value specified for NetworkingV1")
 	}
 
-	var r0 v114.NetworkingV1Interface
-	if returnFunc, ok := ret.Get(0).(func() v114.NetworkingV1Interface); ok {
+	var r0 v116.NetworkingV1Interface
+	if returnFunc, ok := ret.Get(0).(func() v116.NetworkingV1Interface); ok {
 		r0 = returnFunc()
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(v114.NetworkingV1Interface)
+			r0 = ret.Get(0).(v116.NetworkingV1Interface)
 		}
 	}
 	return r0
@@ -2095,12 +4236,12 @@ func (_c *mockClusterClient_NetworkingV1_Call) Run(run func()) *mockClusterClien
 	return _c
 }
 
-func (_c *mockClusterClient_NetworkingV1_Call) Return(networkingV1Interface v114.NetworkingV1Interface) *mockClusterClient_NetworkingV1_Call {
+func (_c *mockClusterClient_NetworkingV1_Call) Return(networkingV1Interface v116.NetworkingV1Interface) *mockClusterClient_NetworkingV1_Call {
 	_c.Call.Return(networkingV1Interface)
 	return _c
 }
 
-func (_c *mockClusterClient_NetworkingV1_Call) RunAndReturn(run func() v114.NetworkingV1Interface) *mockClusterClient_NetworkingV1_Call {
+func (_c *mockClusterClient_NetworkingV1_Call) RunAndReturn(run func() v116.NetworkingV1Interface) *mockClusterClient_NetworkingV1_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -2152,19 +4293,19 @@ func (_c *mockClusterClient_NetworkingV1beta1_Call) RunAndReturn(run func() v1be
 }
 
 // NodeV1 provides a mock function for the type mockClusterClient
-func (_mock *mockClusterClient) NodeV1() v115.NodeV1Interface {
+func (_mock *mockClusterClient) NodeV1() v117.NodeV1Interface {
 	ret := _mock.Called()
 
 	if len(ret) == 0 {
 		panic("no return value specified for NodeV1")
 	}
 
-	var r0 v115.NodeV1Interface
-	if returnFunc, ok := ret.Get(0).(func() v115.NodeV1Interface); ok {
+	var r0 v117.NodeV1Interface
+	if returnFunc, ok := ret.Get(0).(func() v117.NodeV1Interface); ok {
 		r0 = returnFunc()
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(v115.NodeV1Interface)
+			r0 = ret.Get(0).(v117.NodeV1Interface)
 		}
 	}
 	return r0
@@ -2187,12 +4328,12 @@ func (_c *mockClusterClient_NodeV1_Call) Run(run func()) *mockClusterClient_Node
 	return _c
 }
 
-func (_c *mockClusterClient_NodeV1_Call) Return(nodeV1Interface v115.NodeV1Interface) *mockClusterClient_NodeV1_Call {
+func (_c *mockClusterClient_NodeV1_Call) Return(nodeV1Interface v117.NodeV1Interface) *mockClusterClient_NodeV1_Call {
 	_c.Call.Return(nodeV1Interface)
 	return _c
 }
 
-func (_c *mockClusterClient_NodeV1_Call) RunAndReturn(run func() v115.NodeV1Interface) *mockClusterClient_NodeV1_Call {
+func (_c *mockClusterClient_NodeV1_Call) RunAndReturn(run func() v117.NodeV1Interface) *mockClusterClient_NodeV1_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -2290,19 +4431,19 @@ func (_c *mockClusterClient_NodeV1beta1_Call) RunAndReturn(run func() v1beta111.
 }
 
 // PolicyV1 provides a mock function for the type mockClusterClient
-func (_mock *mockClusterClient) PolicyV1() v116.PolicyV1Interface {
+func (_mock *mockClusterClient) PolicyV1() v118.PolicyV1Interface {
 	ret := _mock.Called()
 
 	if len(ret) == 0 {
 		panic("no return value specified for PolicyV1")
 	}
 
-	var r0 v116.PolicyV1Interface
-	if returnFunc, ok := ret.Get(0).(func() v116.PolicyV1Interface); ok {
+	var r0 v118.PolicyV1Interface
+	if returnFunc, ok := ret.Get(0).(func() v118.PolicyV1Interface); ok {
 		r0 = returnFunc()
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(v116.PolicyV1Interface)
+			r0 = ret.Get(0).(v118.PolicyV1Interface)
 		}
 	}
 	return r0
@@ -2325,12 +4466,12 @@ func (_c *mockClusterClient_PolicyV1_Call) Run(run func()) *mockClusterClient_Po
 	return _c
 }
 
-func (_c *mockClusterClient_PolicyV1_Call) Return(policyV1Interface v116.PolicyV1Interface) *mockClusterClient_PolicyV1_Call {
+func (_c *mockClusterClient_PolicyV1_Call) Return(policyV1Interface v118.PolicyV1Interface) *mockClusterClient_PolicyV1_Call {
 	_c.Call.Return(policyV1Interface)
 	return _c
 }
 
-func (_c *mockClusterClient_PolicyV1_Call) RunAndReturn(run func() v116.PolicyV1Interface) *mockClusterClient_PolicyV1_Call {
+func (_c *mockClusterClient_PolicyV1_Call) RunAndReturn(run func() v118.PolicyV1Interface) *mockClusterClient_PolicyV1_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -2382,19 +4523,19 @@ func (_c *mockClusterClient_PolicyV1beta1_Call) RunAndReturn(run func() v1beta11
 }
 
 // RbacV1 provides a mock function for the type mockClusterClient
-func (_mock *mockClusterClient) RbacV1() v117.RbacV1Interface {
+func (_mock *mockClusterClient) RbacV1() v119.RbacV1Interface {
 	ret := _mock.Called()
 
 	if len(ret) == 0 {
 		panic("no return value specified for RbacV1")
 	}
 
-	var r0 v117.RbacV1Interface
-	if returnFunc, ok := ret.Get(0).(func() v117.RbacV1Interface); ok {
+	var r0 v119.RbacV1Interface
+	if returnFunc, ok := ret.Get(0).(func() v119.RbacV1Interface); ok {
 		r0 = returnFunc()
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(v117.RbacV1Interface)
+			r0 = ret.Get(0).(v119.RbacV1Interface)
 		}
 	}
 	return r0
@@ -2417,12 +4558,12 @@ func (_c *mockClusterClient_RbacV1_Call) Run(run func()) *mockClusterClient_Rbac
 	return _c
 }
 
-func (_c *mockClusterClient_RbacV1_Call) Return(rbacV1Interface v117.RbacV1Interface) *mockClusterClient_RbacV1_Call {
+func (_c *mockClusterClient_RbacV1_Call) Return(rbacV1Interface v119.RbacV1Interface) *mockClusterClient_RbacV1_Call {
 	_c.Call.Return(rbacV1Interface)
 	return _c
 }
 
-func (_c *mockClusterClient_RbacV1_Call) RunAndReturn(run func() v117.RbacV1Interface) *mockClusterClient_RbacV1_Call {
+func (_c *mockClusterClient_RbacV1_Call) RunAndReturn(run func() v119.RbacV1Interface) *mockClusterClient_RbacV1_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -2520,19 +4661,19 @@ func (_c *mockClusterClient_RbacV1beta1_Call) RunAndReturn(run func() v1beta113.
 }
 
 // ResourceV1 provides a mock function for the type mockClusterClient
-func (_mock *mockClusterClient) ResourceV1() v118.ResourceV1Interface {
+func (_mock *mockClusterClient) ResourceV1() v120.ResourceV1Interface {
 	ret := _mock.Called()
 
 	if len(ret) == 0 {
 		panic("no return value specified for ResourceV1")
 	}
 
-	var r0 v118.ResourceV1Interface
-	if returnFunc, ok := ret.Get(0).(func() v118.ResourceV1Interface); ok {
+	var r0 v120.ResourceV1Interface
+	if returnFunc, ok := ret.Get(0).(func() v120.ResourceV1Interface); ok {
 		r0 = returnFunc()
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(v118.ResourceV1Interface)
+			r0 = ret.Get(0).(v120.ResourceV1Interface)
 		}
 	}
 	return r0
@@ -2555,12 +4696,12 @@ func (_c *mockClusterClient_ResourceV1_Call) Run(run func()) *mockClusterClient_
 	return _c
 }
 
-func (_c *mockClusterClient_ResourceV1_Call) Return(resourceV1Interface v118.ResourceV1Interface) *mockClusterClient_ResourceV1_Call {
+func (_c *mockClusterClient_ResourceV1_Call) Return(resourceV1Interface v120.ResourceV1Interface) *mockClusterClient_ResourceV1_Call {
 	_c.Call.Return(resourceV1Interface)
 	return _c
 }
 
-func (_c *mockClusterClient_ResourceV1_Call) RunAndReturn(run func() v118.ResourceV1Interface) *mockClusterClient_ResourceV1_Call {
+func (_c *mockClusterClient_ResourceV1_Call) RunAndReturn(run func() v120.ResourceV1Interface) *mockClusterClient_ResourceV1_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -2704,19 +4845,19 @@ func (_c *mockClusterClient_ResourceV1beta2_Call) RunAndReturn(run func() v1beta
 }
 
 // Restores provides a mock function for the type mockClusterClient
-func (_mock *mockClusterClient) Restores(namespace string) v14.RestoreInterface {
+func (_mock *mockClusterClient) Restores(namespace string) v19.RestoreInterface {
 	ret := _mock.Called(namespace)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Restores")
 	}
 
-	var r0 v14.RestoreInterface
-	if returnFunc, ok := ret.Get(0).(func(string) v14.RestoreInterface); ok {
+	var r0 v19.RestoreInterface
+	if returnFunc, ok := ret.Get(0).(func(string) v19.RestoreInterface); ok {
 		r0 = returnFunc(namespace)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(v14.RestoreInterface)
+			r0 = ret.Get(0).(v19.RestoreInterface)
 		}
 	}
 	return r0
@@ -2746,30 +4887,30 @@ func (_c *mockClusterClient_Restores_Call) Run(run func(namespace string)) *mock
 	return _c
 }
 
-func (_c *mockClusterClient_Restores_Call) Return(restoreInterface v14.RestoreInterface) *mockClusterClient_Restores_Call {
+func (_c *mockClusterClient_Restores_Call) Return(restoreInterface v19.RestoreInterface) *mockClusterClient_Restores_Call {
 	_c.Call.Return(restoreInterface)
 	return _c
 }
 
-func (_c *mockClusterClient_Restores_Call) RunAndReturn(run func(namespace string) v14.RestoreInterface) *mockClusterClient_Restores_Call {
+func (_c *mockClusterClient_Restores_Call) RunAndReturn(run func(namespace string) v19.RestoreInterface) *mockClusterClient_Restores_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // SchedulingV1 provides a mock function for the type mockClusterClient
-func (_mock *mockClusterClient) SchedulingV1() v119.SchedulingV1Interface {
+func (_mock *mockClusterClient) SchedulingV1() v121.SchedulingV1Interface {
 	ret := _mock.Called()
 
 	if len(ret) == 0 {
 		panic("no return value specified for SchedulingV1")
 	}
 
-	var r0 v119.SchedulingV1Interface
-	if returnFunc, ok := ret.Get(0).(func() v119.SchedulingV1Interface); ok {
+	var r0 v121.SchedulingV1Interface
+	if returnFunc, ok := ret.Get(0).(func() v121.SchedulingV1Interface); ok {
 		r0 = returnFunc()
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(v119.SchedulingV1Interface)
+			r0 = ret.Get(0).(v121.SchedulingV1Interface)
 		}
 	}
 	return r0
@@ -2792,12 +4933,12 @@ func (_c *mockClusterClient_SchedulingV1_Call) Run(run func()) *mockClusterClien
 	return _c
 }
 
-func (_c *mockClusterClient_SchedulingV1_Call) Return(schedulingV1Interface v119.SchedulingV1Interface) *mockClusterClient_SchedulingV1_Call {
+func (_c *mockClusterClient_SchedulingV1_Call) Return(schedulingV1Interface v121.SchedulingV1Interface) *mockClusterClient_SchedulingV1_Call {
 	_c.Call.Return(schedulingV1Interface)
 	return _c
 }
 
-func (_c *mockClusterClient_SchedulingV1_Call) RunAndReturn(run func() v119.SchedulingV1Interface) *mockClusterClient_SchedulingV1_Call {
+func (_c *mockClusterClient_SchedulingV1_Call) RunAndReturn(run func() v121.SchedulingV1Interface) *mockClusterClient_SchedulingV1_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -2895,19 +5036,19 @@ func (_c *mockClusterClient_SchedulingV1beta1_Call) RunAndReturn(run func() v1be
 }
 
 // StorageV1 provides a mock function for the type mockClusterClient
-func (_mock *mockClusterClient) StorageV1() v120.StorageV1Interface {
+func (_mock *mockClusterClient) StorageV1() v122.StorageV1Interface {
 	ret := _mock.Called()
 
 	if len(ret) == 0 {
 		panic("no return value specified for StorageV1")
 	}
 
-	var r0 v120.StorageV1Interface
-	if returnFunc, ok := ret.Get(0).(func() v120.StorageV1Interface); ok {
+	var r0 v122.StorageV1Interface
+	if returnFunc, ok := ret.Get(0).(func() v122.StorageV1Interface); ok {
 		r0 = returnFunc()
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(v120.StorageV1Interface)
+			r0 = ret.Get(0).(v122.StorageV1Interface)
 		}
 	}
 	return r0
@@ -2930,12 +5071,12 @@ func (_c *mockClusterClient_StorageV1_Call) Run(run func()) *mockClusterClient_S
 	return _c
 }
 
-func (_c *mockClusterClient_StorageV1_Call) Return(storageV1Interface v120.StorageV1Interface) *mockClusterClient_StorageV1_Call {
+func (_c *mockClusterClient_StorageV1_Call) Return(storageV1Interface v122.StorageV1Interface) *mockClusterClient_StorageV1_Call {
 	_c.Call.Return(storageV1Interface)
 	return _c
 }
 
-func (_c *mockClusterClient_StorageV1_Call) RunAndReturn(run func() v120.StorageV1Interface) *mockClusterClient_StorageV1_Call {
+func (_c *mockClusterClient_StorageV1_Call) RunAndReturn(run func() v122.StorageV1Interface) *mockClusterClient_StorageV1_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -3033,19 +5174,19 @@ func (_c *mockClusterClient_StorageV1beta1_Call) RunAndReturn(run func() v1beta1
 }
 
 // StoragemigrationV1 provides a mock function for the type mockClusterClient
-func (_mock *mockClusterClient) StoragemigrationV1() v121.StoragemigrationV1Interface {
+func (_mock *mockClusterClient) StoragemigrationV1() v123.StoragemigrationV1Interface {
 	ret := _mock.Called()
 
 	if len(ret) == 0 {
 		panic("no return value specified for StoragemigrationV1")
 	}
 
-	var r0 v121.StoragemigrationV1Interface
-	if returnFunc, ok := ret.Get(0).(func() v121.StoragemigrationV1Interface); ok {
+	var r0 v123.StoragemigrationV1Interface
+	if returnFunc, ok := ret.Get(0).(func() v123.StoragemigrationV1Interface); ok {
 		r0 = returnFunc()
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(v121.StoragemigrationV1Interface)
+			r0 = ret.Get(0).(v123.StoragemigrationV1Interface)
 		}
 	}
 	return r0
@@ -3068,12 +5209,12 @@ func (_c *mockClusterClient_StoragemigrationV1_Call) Run(run func()) *mockCluste
 	return _c
 }
 
-func (_c *mockClusterClient_StoragemigrationV1_Call) Return(storagemigrationV1Interface v121.StoragemigrationV1Interface) *mockClusterClient_StoragemigrationV1_Call {
+func (_c *mockClusterClient_StoragemigrationV1_Call) Return(storagemigrationV1Interface v123.StoragemigrationV1Interface) *mockClusterClient_StoragemigrationV1_Call {
 	_c.Call.Return(storagemigrationV1Interface)
 	return _c
 }
 
-func (_c *mockClusterClient_StoragemigrationV1_Call) RunAndReturn(run func() v121.StoragemigrationV1Interface) *mockClusterClient_StoragemigrationV1_Call {
+func (_c *mockClusterClient_StoragemigrationV1_Call) RunAndReturn(run func() v123.StoragemigrationV1Interface) *mockClusterClient_StoragemigrationV1_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -3125,19 +5266,19 @@ func (_c *mockClusterClient_StoragemigrationV1beta1_Call) RunAndReturn(run func(
 }
 
 // SupportArchives provides a mock function for the type mockClusterClient
-func (_mock *mockClusterClient) SupportArchives(namespace string) v122.SupportArchiveInterface {
+func (_mock *mockClusterClient) SupportArchives(namespace string) v124.SupportArchiveInterface {
 	ret := _mock.Called(namespace)
 
 	if len(ret) == 0 {
 		panic("no return value specified for SupportArchives")
 	}
 
-	var r0 v122.SupportArchiveInterface
-	if returnFunc, ok := ret.Get(0).(func(string) v122.SupportArchiveInterface); ok {
+	var r0 v124.SupportArchiveInterface
+	if returnFunc, ok := ret.Get(0).(func(string) v124.SupportArchiveInterface); ok {
 		r0 = returnFunc(namespace)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(v122.SupportArchiveInterface)
+			r0 = ret.Get(0).(v124.SupportArchiveInterface)
 		}
 	}
 	return r0
@@ -3167,12 +5308,12 @@ func (_c *mockClusterClient_SupportArchives_Call) Run(run func(namespace string)
 	return _c
 }
 
-func (_c *mockClusterClient_SupportArchives_Call) Return(supportArchiveInterface v122.SupportArchiveInterface) *mockClusterClient_SupportArchives_Call {
+func (_c *mockClusterClient_SupportArchives_Call) Return(supportArchiveInterface v124.SupportArchiveInterface) *mockClusterClient_SupportArchives_Call {
 	_c.Call.Return(supportArchiveInterface)
 	return _c
 }
 
-func (_c *mockClusterClient_SupportArchives_Call) RunAndReturn(run func(namespace string) v122.SupportArchiveInterface) *mockClusterClient_SupportArchives_Call {
+func (_c *mockClusterClient_SupportArchives_Call) RunAndReturn(run func(namespace string) v124.SupportArchiveInterface) *mockClusterClient_SupportArchives_Call {
 	_c.Call.Return(run)
 	return _c
 }

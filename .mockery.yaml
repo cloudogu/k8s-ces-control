@@ -4,7 +4,7 @@ template: testify
 template-data:
   unroll-variadic: true
 dir: "{{.InterfaceDir}}"
-filename: "mock_{{.InterfaceName}}_test.go"
+filename: "mocks_test.go"
 pkgname: "{{.SrcPackageName}}"
 structname: "{{.Mock}}{{.InterfaceName | firstUpper }}"
 include-auto-generated: false
