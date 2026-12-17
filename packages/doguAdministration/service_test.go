@@ -154,6 +154,7 @@ func Test_server_StartDogu(t *testing.T) {
 		require.Error(t, err)
 		assert.Equal(t, &types.BasicResponse{}, actual)
 		assert.ErrorContains(t, err, assert.AnError.Error())
+		assert.Equal(t, codes.Internal, status.Code(err))
 	})
 
 	t.Run("should succeed", func(t *testing.T) {
@@ -210,6 +211,7 @@ func Test_server_StopDogu(t *testing.T) {
 		require.Error(t, err)
 		assert.Equal(t, &types.BasicResponse{}, actual)
 		assert.ErrorContains(t, err, assert.AnError.Error())
+		assert.Equal(t, codes.Internal, status.Code(err))
 	})
 
 	t.Run("should succeed", func(t *testing.T) {
@@ -266,6 +268,7 @@ func Test_server_RestartDogu(t *testing.T) {
 		require.Error(t, err)
 		assert.Equal(t, &types.BasicResponse{}, actual)
 		assert.ErrorContains(t, err, assert.AnError.Error())
+		assert.Equal(t, codes.Internal, status.Code(err))
 	})
 
 	t.Run("should succeed", func(t *testing.T) {

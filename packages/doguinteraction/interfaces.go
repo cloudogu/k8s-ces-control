@@ -7,6 +7,7 @@ import (
 	"github.com/cloudogu/cesapp-lib/core"
 	doguv2 "github.com/cloudogu/k8s-dogu-lib/v3/api/v2"
 	"github.com/cloudogu/k8s-dogu-lib/v3/api/v3beta1"
+	v3beta1ac "github.com/cloudogu/k8s-dogu-lib/v3/applyconfiguration/api/v3beta1"
 	"github.com/cloudogu/k8s-registry-lib/config"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
@@ -15,7 +16,7 @@ import (
 type doguClient interface {
 	List(ctx context.Context, opts metav1.ListOptions) (*v3beta1.DoguList, error)
 	Get(ctx context.Context, name string, opts metav1.GetOptions) (*v3beta1.Dogu, error)
-	Update(ctx context.Context, dogu *v3beta1.Dogu, opts metav1.UpdateOptions) (*v3beta1.Dogu, error)
+	Apply(ctx context.Context, dogu *v3beta1ac.DoguApplyConfiguration, opts metav1.ApplyOptions) (*v3beta1.Dogu, error)
 }
 
 // doguRestartClient creates DoguRestart CRs, which only exist in the v2 API.

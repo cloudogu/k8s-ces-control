@@ -20,7 +20,7 @@ rules:
     verbs:
       - list
       - get
-      - update
+      - patch
   - apiGroups:
       - k8s.cloudogu.com
     resources:

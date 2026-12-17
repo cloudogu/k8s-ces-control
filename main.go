@@ -111,7 +111,7 @@ func registerServices(client clusterClient, grpcServer grpc.ServiceRegistrar) {
 	doguClient := client.Dogus(config.CurrentNamespace)
 	doguRestartClient := client.DoguRestarts(config.CurrentNamespace)
 
-	doguInteractor := doguinteraction.New(doguClient, doguRestartClient, localDoguRegistry, doguConfig)
+	doguInteractor := doguinteraction.New(config.CurrentNamespace, doguClient, doguRestartClient, localDoguRegistry, doguConfig)
 
 	supportArchiveClient := client.SupportArchives(config.CurrentNamespace)
 

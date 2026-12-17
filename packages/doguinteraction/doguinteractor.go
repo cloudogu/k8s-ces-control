@@ -8,14 +8,18 @@ import (
 	"fmt"
 
 	doguv2 "github.com/cloudogu/k8s-dogu-lib/v3/api/v2"
+	v3beta1ac "github.com/cloudogu/k8s-dogu-lib/v3/applyconfiguration/api/v3beta1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/client-go/util/retry"
 )
+
+// fieldManager is the field manager under which k8s-ces-control claims fields of Dogu CRs via Server-Side Apply.
+const fieldManager = "k8s-ces-control"
 
 var errEmptyDoguName = errors.New("dogu name must not be empty")
 
 // Interactor provides access to the dogus installed in the cluster.
 type Interactor struct {
+	namespace            string
 	doguClient           doguClient
 	doguRestartClient    doguRestartClient
 	localDoguRegistry    localDoguRegistry
@@ -23,8 +27,9 @@ type Interactor struct {
 }
 
 // New creates an Interactor.
-func New(doguClient doguClient, doguRestartClient doguRestartClient, localDoguRegistry localDoguRegistry, doguConfigRepository doguConfigRepository) *Interactor {
+func New(namespace string, doguClient doguClient, doguRestartClient doguRestartClient, localDoguRegistry localDoguRegistry, doguConfigRepository doguConfigRepository) *Interactor {
 	return &Interactor{
+		namespace:            namespace,
 		doguClient:           doguClient,
 		doguRestartClient:    doguRestartClient,
 		localDoguRegistry:    localDoguRegistry,
@@ -42,22 +47,14 @@ func (d *Interactor) StopDogu(ctx context.Context, doguName string) error {
 	return d.setStopped(ctx, doguName, true)
 }
 
+// setStopped claims only spec.stopped of the Dogu CR via Server-Side Apply, so that it does not compete with other controllers.
 func (d *Interactor) setStopped(ctx context.Context, doguName string, stopped bool) error {
 	if doguName == "" {
 		return errEmptyDoguName
 	}
 
-	err := retry.RetryOnConflict(retry.DefaultRetry, func() error {
-		dogu, err := d.doguClient.Get(ctx, doguName, metav1.GetOptions{})
-		if err != nil {
-			return fmt.Errorf("failed to get dogu %s: %w", doguName, err)
-		}
-
-		dogu.Spec.Stopped = stopped
-		_, err = d.doguClient.Update(ctx, dogu, metav1.UpdateOptions{})
-		return err
-	})
-	if err != nil {
+	doguApplyConfig := v3beta1ac.Dogu(doguName, d.namespace).WithSpec(v3beta1ac.DoguSpec().WithStopped(stopped))
+	if _, err := d.doguClient.Apply(ctx, doguApplyConfig, metav1.ApplyOptions{FieldManager: fieldManager, Force: true}); err != nil {
 		action := "start"
 		if stopped {
 			action = "stop"
