@@ -9,7 +9,7 @@ import (
 	backupV1 "github.com/cloudogu/k8s-backup-lib/api/v1"
 	v3 "github.com/cloudogu/k8s-blueprint-lib/v3/api/v3"
 	componentV1 "github.com/cloudogu/k8s-component-lib/api/v1"
-	doguV2 "github.com/cloudogu/k8s-dogu-lib/v2/api/v2"
+	doguV3 "github.com/cloudogu/k8s-dogu-lib/v3/api/v3beta1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
@@ -163,12 +163,12 @@ func systemBlueprints(blueprintID string) *v3.BlueprintList {
 	return &v3.BlueprintList{Items: []v3.Blueprint{{Spec: v3.BlueprintSpec{DisplayName: blueprintID}}}}
 }
 
-func installedDogus(dogus ...backupV1.DoguVersion) *doguV2.DoguList {
-	list := &doguV2.DoguList{}
+func installedDogus(dogus ...backupV1.DoguVersion) *doguV3.DoguList {
+	list := &doguV3.DoguList{}
 	for _, dogu := range dogus {
-		list.Items = append(list.Items, doguV2.Dogu{
+		list.Items = append(list.Items, doguV3.Dogu{
 			Name:   dogu.Name,
-			Status: doguV2.DoguStatus{InstalledVersion: dogu.Version},
+			Status: doguV3.DoguStatus{InstalledVersion: dogu.Version},
 		})
 	}
 	return list

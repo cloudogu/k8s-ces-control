@@ -4,42 +4,25 @@ import (
 	"context"
 	"testing"
 
-	v2 "github.com/cloudogu/k8s-dogu-lib/v2/api/v2"
+	doguv2 "github.com/cloudogu/k8s-dogu-lib/v3/api/v2"
+	"github.com/cloudogu/k8s-dogu-lib/v3/api/v3beta1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
+	k8serrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/runtime/schema"
 )
 
 var testCtx = context.TODO()
 
-func TestNewDefaultDoguInterActor(t *testing.T) {
-	t.Run("success", func(t *testing.T) {
+func TestInteractor_RestartDogu(t *testing.T) {
+	t.Run("should create a dogu restart", func(t *testing.T) {
 		// given
-		doguClientMock := NewMockDoguInterface(t)
-		doguRestartClientMock := NewMockDoguRestartInterface(t)
-
-		// when
-		actor := NewDefaultDoguInterActor(doguClientMock, doguRestartClientMock)
-
-		// then
-		require.NotNil(t, actor)
-		assert.NotNil(t, actor.doguClient)
-		assert.NotNil(t, actor.doguRestartClient)
-	})
-}
-
-func Test_defaultDoguInterActor_RestartDogu(t *testing.T) {
-	t.Run("success", func(t *testing.T) {
-		// given
-		expectedDoguRestartToCreate := &v2.DoguRestart{ObjectMeta: metav1.ObjectMeta{GenerateName: "postgresql-"}, Spec: v2.DoguRestartSpec{DoguName: "postgresql"}}
-
-		doguRestartClientMock := NewMockDoguRestartInterface(t)
-		doguRestartClientMock.EXPECT().Create(testCtx, expectedDoguRestartToCreate, metav1.CreateOptions{}).Return(expectedDoguRestartToCreate, nil)
-
-		sut := defaultDoguInterActor{
-			doguRestartClient: doguRestartClientMock,
-		}
+		expectedRestart := &doguv2.DoguRestart{ObjectMeta: metav1.ObjectMeta{GenerateName: "postgresql-"}, Spec: doguv2.DoguRestartSpec{DoguName: "postgresql"}}
+		restartClientMock := newMockDoguRestartClient(t)
+		restartClientMock.EXPECT().Create(testCtx, expectedRestart, metav1.CreateOptions{}).Return(expectedRestart, nil)
+		sut := &Interactor{doguRestartClient: restartClientMock}
 
 		// when
 		err := sut.RestartDogu(testCtx, "postgresql")
@@ -50,7 +33,7 @@ func Test_defaultDoguInterActor_RestartDogu(t *testing.T) {
 
 	t.Run("should return error on empty dogu name", func(t *testing.T) {
 		// given
-		sut := defaultDoguInterActor{}
+		sut := &Interactor{}
 
 		// when
 		err := sut.RestartDogu(testCtx, "")
@@ -60,16 +43,11 @@ func Test_defaultDoguInterActor_RestartDogu(t *testing.T) {
 		assert.ErrorContains(t, err, "dogu name must not be empty")
 	})
 
-	t.Run("should fail to restart for error creating restart-cr", func(t *testing.T) {
+	t.Run("should return error if creating the dogu restart fails", func(t *testing.T) {
 		// given
-		expectedDoguRestartToCreate := &v2.DoguRestart{ObjectMeta: metav1.ObjectMeta{GenerateName: "redmine-"}, Spec: v2.DoguRestartSpec{DoguName: "redmine"}}
-
-		doguRestartClientMock := NewMockDoguRestartInterface(t)
-		doguRestartClientMock.EXPECT().Create(testCtx, expectedDoguRestartToCreate, metav1.CreateOptions{}).Return(expectedDoguRestartToCreate, assert.AnError)
-
-		sut := defaultDoguInterActor{
-			doguRestartClient: doguRestartClientMock,
-		}
+		restartClientMock := newMockDoguRestartClient(t)
+		restartClientMock.EXPECT().Create(testCtx, mock.Anything, metav1.CreateOptions{}).Return(nil, assert.AnError)
+		sut := &Interactor{doguRestartClient: restartClientMock}
 
 		// when
 		err := sut.RestartDogu(testCtx, "redmine")
@@ -77,87 +55,18 @@ func Test_defaultDoguInterActor_RestartDogu(t *testing.T) {
 		// then
 		require.Error(t, err)
 		assert.ErrorIs(t, err, assert.AnError)
-		assert.ErrorContains(t, err, "failed to restart dogu redmine:")
+		assert.ErrorContains(t, err, "failed to restart dogu redmine")
 	})
 }
 
-func Test_defaultDoguInterActor_startStopDogu(t *testing.T) {
-	t.Run("should fail to start/stop for error getting dogu", func(t *testing.T) {
+func TestInteractor_StartDogu(t *testing.T) {
+	t.Run("should set stopped to false", func(t *testing.T) {
 		// given
-		doguClientMock := NewMockDoguInterface(t)
-		doguClientMock.EXPECT().Get(testCtx, "postgresql", metav1.GetOptions{}).Return(nil, assert.AnError)
-
-		sut := defaultDoguInterActor{
-			doguClient: doguClientMock,
-		}
-
-		// when
-		err := sut.startStopDogu(testCtx, "postgresql", true)
-
-		// then
-		require.Error(t, err)
-		assert.ErrorIs(t, err, assert.AnError)
-		assert.ErrorContains(t, err, "failed to get dogu postgresql:")
-	})
-
-	t.Run("should fail to start/stop for error updating dogu-spec", func(t *testing.T) {
-		// given
-		dogu := &v2.Dogu{
-			Spec: v2.DoguSpec{
-				Name:    "postgresql",
-				Stopped: true,
-			},
-		}
-
-		expectedUpdateDogu := &v2.Dogu{
-			Spec: v2.DoguSpec{
-				Name:    "postgresql",
-				Stopped: false,
-			},
-		}
-
-		doguClientMock := NewMockDoguInterface(t)
-		doguClientMock.EXPECT().Get(testCtx, "postgresql", metav1.GetOptions{}).Return(dogu, nil)
-		doguClientMock.EXPECT().UpdateSpecWithRetry(testCtx, expectedUpdateDogu, mock.Anything, metav1.UpdateOptions{}).Return(nil, assert.AnError)
-
-		sut := defaultDoguInterActor{
-			doguClient: doguClientMock,
-		}
-
-		// when
-		err := sut.startStopDogu(testCtx, "postgresql", false)
-
-		// then
-		require.Error(t, err)
-		assert.ErrorIs(t, err, assert.AnError)
-		assert.ErrorContains(t, err, "failed to start/stop dogu postgresql:")
-	})
-}
-
-func Test_defaultDoguInterActor_StartDogu(t *testing.T) {
-	t.Run("success", func(t *testing.T) {
-		// given
-		dogu := &v2.Dogu{
-			Spec: v2.DoguSpec{
-				Name:    "postgresql",
-				Stopped: true,
-			},
-		}
-
-		expectedUpdateDogu := &v2.Dogu{
-			Spec: v2.DoguSpec{
-				Name:    "postgresql",
-				Stopped: false,
-			},
-		}
-
-		doguClientMock := NewMockDoguInterface(t)
-		doguClientMock.EXPECT().Get(testCtx, "postgresql", metav1.GetOptions{}).Return(dogu, nil)
-		doguClientMock.EXPECT().UpdateSpecWithRetry(testCtx, expectedUpdateDogu, mock.Anything, metav1.UpdateOptions{}).Return(dogu, nil)
-
-		sut := defaultDoguInterActor{
-			doguClient: doguClientMock,
-		}
+		doguClientMock := newMockDoguClient(t)
+		doguClientMock.EXPECT().Get(testCtx, "postgresql", metav1.GetOptions{}).Return(&v3beta1.Dogu{Spec: v3beta1.DoguSpec{Name: "postgresql", Stopped: true}}, nil)
+		expected := &v3beta1.Dogu{Spec: v3beta1.DoguSpec{Name: "postgresql", Stopped: false}}
+		doguClientMock.EXPECT().Update(testCtx, expected, metav1.UpdateOptions{}).Return(expected, nil)
+		sut := &Interactor{doguClient: doguClientMock}
 
 		// when
 		err := sut.StartDogu(testCtx, "postgresql")
@@ -168,7 +77,7 @@ func Test_defaultDoguInterActor_StartDogu(t *testing.T) {
 
 	t.Run("should return error on empty dogu name", func(t *testing.T) {
 		// given
-		sut := defaultDoguInterActor{}
+		sut := &Interactor{}
 
 		// when
 		err := sut.StartDogu(testCtx, "")
@@ -179,30 +88,14 @@ func Test_defaultDoguInterActor_StartDogu(t *testing.T) {
 	})
 }
 
-func Test_defaultDoguInterActor_StopDogu(t *testing.T) {
-	t.Run("success", func(t *testing.T) {
+func TestInteractor_StopDogu(t *testing.T) {
+	t.Run("should set stopped to true", func(t *testing.T) {
 		// given
-		dogu := &v2.Dogu{
-			Spec: v2.DoguSpec{
-				Name:    "postgresql",
-				Stopped: false,
-			},
-		}
-
-		expectedUpdateDogu := &v2.Dogu{
-			Spec: v2.DoguSpec{
-				Name:    "postgresql",
-				Stopped: true,
-			},
-		}
-
-		doguClientMock := NewMockDoguInterface(t)
-		doguClientMock.EXPECT().Get(testCtx, "postgresql", metav1.GetOptions{}).Return(dogu, nil)
-		doguClientMock.EXPECT().UpdateSpecWithRetry(testCtx, expectedUpdateDogu, mock.Anything, metav1.UpdateOptions{}).Return(dogu, nil)
-
-		sut := defaultDoguInterActor{
-			doguClient: doguClientMock,
-		}
+		doguClientMock := newMockDoguClient(t)
+		doguClientMock.EXPECT().Get(testCtx, "postgresql", metav1.GetOptions{}).Return(&v3beta1.Dogu{Spec: v3beta1.DoguSpec{Name: "postgresql"}}, nil)
+		expected := &v3beta1.Dogu{Spec: v3beta1.DoguSpec{Name: "postgresql", Stopped: true}}
+		doguClientMock.EXPECT().Update(testCtx, expected, metav1.UpdateOptions{}).Return(expected, nil)
+		sut := &Interactor{doguClient: doguClientMock}
 
 		// when
 		err := sut.StopDogu(testCtx, "postgresql")
@@ -213,7 +106,7 @@ func Test_defaultDoguInterActor_StopDogu(t *testing.T) {
 
 	t.Run("should return error on empty dogu name", func(t *testing.T) {
 		// given
-		sut := defaultDoguInterActor{}
+		sut := &Interactor{}
 
 		// when
 		err := sut.StopDogu(testCtx, "")
@@ -221,5 +114,55 @@ func Test_defaultDoguInterActor_StopDogu(t *testing.T) {
 		// then
 		require.Error(t, err)
 		assert.ErrorContains(t, err, "dogu name must not be empty")
+	})
+
+	t.Run("should retry with the current dogu on conflict", func(t *testing.T) {
+		// given
+		doguClientMock := newMockDoguClient(t)
+		conflict := k8serrors.NewConflict(schema.GroupResource{Resource: "dogus"}, "postgresql", assert.AnError)
+		doguClientMock.EXPECT().Get(testCtx, "postgresql", metav1.GetOptions{}).Return(&v3beta1.Dogu{Spec: v3beta1.DoguSpec{Name: "postgresql"}}, nil).Once()
+		doguClientMock.EXPECT().Update(testCtx, mock.Anything, metav1.UpdateOptions{}).Return(nil, conflict).Once()
+		current := &v3beta1.Dogu{Spec: v3beta1.DoguSpec{Name: "postgresql", Version: "2.0.0"}}
+		doguClientMock.EXPECT().Get(testCtx, "postgresql", metav1.GetOptions{}).Return(current, nil).Once()
+		expected := &v3beta1.Dogu{Spec: v3beta1.DoguSpec{Name: "postgresql", Version: "2.0.0", Stopped: true}}
+		doguClientMock.EXPECT().Update(testCtx, expected, metav1.UpdateOptions{}).Return(expected, nil).Once()
+		sut := &Interactor{doguClient: doguClientMock}
+
+		// when
+		err := sut.StopDogu(testCtx, "postgresql")
+
+		// then
+		require.NoError(t, err)
+	})
+
+	t.Run("should return error if getting the dogu fails", func(t *testing.T) {
+		// given
+		doguClientMock := newMockDoguClient(t)
+		doguClientMock.EXPECT().Get(testCtx, "postgresql", metav1.GetOptions{}).Return(nil, assert.AnError)
+		sut := &Interactor{doguClient: doguClientMock}
+
+		// when
+		err := sut.StopDogu(testCtx, "postgresql")
+
+		// then
+		require.Error(t, err)
+		assert.ErrorIs(t, err, assert.AnError)
+		assert.ErrorContains(t, err, "failed to stop dogu postgresql")
+	})
+
+	t.Run("should return error if updating the dogu fails", func(t *testing.T) {
+		// given
+		doguClientMock := newMockDoguClient(t)
+		doguClientMock.EXPECT().Get(testCtx, "postgresql", metav1.GetOptions{}).Return(&v3beta1.Dogu{}, nil)
+		doguClientMock.EXPECT().Update(testCtx, mock.Anything, metav1.UpdateOptions{}).Return(nil, assert.AnError)
+		sut := &Interactor{doguClient: doguClientMock}
+
+		// when
+		err := sut.StopDogu(testCtx, "postgresql")
+
+		// then
+		require.Error(t, err)
+		assert.ErrorIs(t, err, assert.AnError)
+		assert.ErrorContains(t, err, "failed to stop dogu postgresql")
 	})
 }

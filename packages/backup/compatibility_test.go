@@ -5,7 +5,7 @@ import (
 
 	"github.com/cloudogu/ces-control-api/generated/backup"
 	backupV1 "github.com/cloudogu/k8s-backup-lib/api/v1"
-	doguV2 "github.com/cloudogu/k8s-dogu-lib/v2/api/v2"
+	doguV3 "github.com/cloudogu/k8s-dogu-lib/v3/api/v3beta1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
@@ -28,7 +28,7 @@ func Test_AllBackups_compatibility(t *testing.T) {
 		name            string
 		backup          backupV1.Backup
 		systemBlueprint string
-		installed       *doguV2.DoguList
+		installed       *doguV3.DoguList
 		want            compatibilityView
 	}{
 		{
