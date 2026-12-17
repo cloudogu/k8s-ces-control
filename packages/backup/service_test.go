@@ -807,7 +807,7 @@ func Test_LastSuccessful(t *testing.T) {
 
 			require.NoError(t, err)
 			want := completeBackupView{tt.wantId, "completed", backup.Outcome_OUTCOME_SUCCEEDED, backup.Coverage_COVERAGE_FULL, tt.wantLegacy}
-			assert.Equal(t, want, completeBackupView{got.Id, got.Status, got.Outcome, got.Coverage, got.Legacy})
+			assert.Equal(t, want, completeBackupView{got.Id, got.Status, got.Outcome, got.BackupCoverage, got.Legacy})
 		})
 	}
 }

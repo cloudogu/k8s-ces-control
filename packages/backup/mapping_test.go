@@ -61,7 +61,7 @@ func Test_AllBackups_mapping(t *testing.T) {
 				Dogus:      []backupV1.DoguUnitStatus{{Name: "cas", Version: "7.0.0-1", UnitStatus: unitStatus(backupV1.UnitStateSucceeded)}},
 			}},
 			want: backupView{status: "failed", outcome: backup.Outcome_OUTCOME_CANCELED, units: []*backup.BackupUnit{
-				{Type: backup.UnitType_UNIT_TYPE_DOGU, DoguName: "cas", DoguVersion: "7.0.0-1", State: backup.UnitState_UNIT_STATE_SUCCEEDED},
+				{Type: backup.UnitType_UNIT_TYPE_DOGU, Dogu: &backup.DoguVersion{Name: "cas", Version: "7.0.0-1"}, State: backup.UnitState_UNIT_STATE_SUCCEEDED},
 			}},
 		},
 		{
@@ -142,8 +142,8 @@ func Test_AllBackups_mapping(t *testing.T) {
 					Type: backup.UnitType_UNIT_TYPE_DOGU_V2, State: backup.UnitState_UNIT_STATE_INCONSISTENT, Reason: "Timeout", Message: "provider timed out",
 					V2Dogus: []*backup.DoguVersion{{Name: "redmine", Version: "5.1.0-1"}, {Name: "scm", Version: "3.0.0-1"}},
 				},
-				{Type: backup.UnitType_UNIT_TYPE_DOGU, DoguName: "cas", DoguVersion: "7.0.0-1", State: backup.UnitState_UNIT_STATE_FAILED, Reason: "Error", Message: "volume lost"},
-				{Type: backup.UnitType_UNIT_TYPE_DOGU, DoguName: "ldap", DoguVersion: "2.6.0-1", State: backup.UnitState_UNIT_STATE_UNSPECIFIED},
+				{Type: backup.UnitType_UNIT_TYPE_DOGU, Dogu: &backup.DoguVersion{Name: "cas", Version: "7.0.0-1"}, State: backup.UnitState_UNIT_STATE_FAILED, Reason: "Error", Message: "volume lost"},
+				{Type: backup.UnitType_UNIT_TYPE_DOGU, Dogu: &backup.DoguVersion{Name: "ldap", Version: "2.6.0-1"}, State: backup.UnitState_UNIT_STATE_UNSPECIFIED},
 				{
 					Type: backup.UnitType_UNIT_TYPE_COMPONENTS, State: backup.UnitState_UNIT_STATE_SUCCEEDED,
 					Components: []*backup.ComponentVersion{{Name: "k8s-loki", Version: "3.0.0-1"}},
@@ -168,7 +168,7 @@ func Test_AllBackups_mapping(t *testing.T) {
 			require.NoError(t, err)
 			require.Len(t, got.Backups, 1)
 			b := got.Backups[0]
-			assert.Equal(t, tt.want, backupView{b.Status, b.Outcome, b.Coverage, b.Legacy, b.BlueprintId, b.Units})
+			assert.Equal(t, tt.want, backupView{b.Status, b.Outcome, b.BackupCoverage, b.Legacy, b.BlueprintId, b.Units})
 		})
 	}
 }
@@ -235,12 +235,13 @@ func Test_AllBackups_skipsDeletingBackups(t *testing.T) {
 }
 
 type restoreView struct {
-	success     bool
-	outcome     backup.Outcome
-	coverage    backup.Coverage
-	endTime     string
-	blueprintId string
-	units       []*backup.RestoreUnit
+	success         bool
+	outcome         backup.Outcome
+	restoreCoverage backup.Coverage
+	backupCoverage  backup.Coverage
+	endTime         string
+	blueprintId     string
+	units           []*backup.RestoreUnit
 }
 
 func Test_AllRestores_mapping(t *testing.T) {
@@ -275,13 +276,14 @@ func Test_AllRestores_mapping(t *testing.T) {
 			want:    restoreView{outcome: backup.Outcome_OUTCOME_FAILED, endTime: transitionTime.String()},
 		},
 		{
-			name: "coverage and blueprint ID from status",
+			name: "coverages and blueprint ID from status",
 			restore: backupV1.Restore{Status: backupV1.RestoreStatus{
 				RestoreCoverage: backupV1.CoveragePartial,
 				BackupCoverage:  backupV1.CoverageFull,
 				BlueprintID:     "unit-blueprint",
 			}},
-			want: restoreView{outcome: backup.Outcome_OUTCOME_IN_PROGRESS, coverage: backup.Coverage_COVERAGE_PARTIAL, blueprintId: "unit-blueprint"},
+			want: restoreView{outcome: backup.Outcome_OUTCOME_IN_PROGRESS, restoreCoverage: backup.Coverage_COVERAGE_PARTIAL,
+				backupCoverage: backup.Coverage_COVERAGE_FULL, blueprintId: "unit-blueprint"},
 		},
 		{
 			name: "Succeeded=False with a succeeded unit is partially succeeded",
@@ -294,10 +296,10 @@ func Test_AllRestores_mapping(t *testing.T) {
 						State: backupV1.UnitStateFailed, Reason: "Error", Message: "restore failed"}},
 				},
 			}},
-			want: restoreView{outcome: backup.Outcome_OUTCOME_PARTIALLY_SUCCEEDED, coverage: backup.Coverage_COVERAGE_FULL,
+			want: restoreView{outcome: backup.Outcome_OUTCOME_PARTIALLY_SUCCEEDED, restoreCoverage: backup.Coverage_COVERAGE_FULL,
 				endTime: transitionTime.String(), units: []*backup.RestoreUnit{
 					{Type: backup.UnitType_UNIT_TYPE_GLOBAL_CONFIG, State: backup.UnitState_UNIT_STATE_SUCCEEDED},
-					{Type: backup.UnitType_UNIT_TYPE_DOGU, DoguName: "cas", DoguVersion: "7.0.0-1", State: backup.UnitState_UNIT_STATE_FAILED, Reason: "Error", Message: "restore failed"},
+					{Type: backup.UnitType_UNIT_TYPE_DOGU, Dogu: &backup.DoguVersion{Name: "cas", Version: "7.0.0-1"}, State: backup.UnitState_UNIT_STATE_FAILED, Reason: "Error", Message: "restore failed"},
 				}},
 		},
 		{
@@ -323,7 +325,7 @@ func Test_AllRestores_mapping(t *testing.T) {
 					Type: backup.UnitType_UNIT_TYPE_DOGU_V2, State: backup.UnitState_UNIT_STATE_MISSING,
 					V2Dogus: []*backup.DoguVersion{{Name: "redmine", Version: "5.1.0-1"}},
 				},
-				{Type: backup.UnitType_UNIT_TYPE_DOGU, DoguName: "ldap", DoguVersion: "2.6.0-1", State: backup.UnitState_UNIT_STATE_UNSPECIFIED},
+				{Type: backup.UnitType_UNIT_TYPE_DOGU, Dogu: &backup.DoguVersion{Name: "ldap", Version: "2.6.0-1"}, State: backup.UnitState_UNIT_STATE_UNSPECIFIED},
 				{
 					Type: backup.UnitType_UNIT_TYPE_COMPONENTS, State: backup.UnitState_UNIT_STATE_FAILED,
 					Components: []*backup.ComponentVersion{{Name: "k8s-loki", Version: "3.0.0-1"}},
@@ -347,7 +349,7 @@ func Test_AllRestores_mapping(t *testing.T) {
 			r := got.Restores[0]
 			assert.Equal(t, "backup-20261213-1000", r.BackupId)
 			assert.Equal(t, "restore-20261213-1030", r.Id)
-			assert.Equal(t, tt.want, restoreView{r.Success, r.Outcome, r.Coverage, r.EndTime, r.BlueprintId, r.Units})
+			assert.Equal(t, tt.want, restoreView{r.Success, r.Outcome, r.RestoreCoverage, r.BackupCoverage, r.EndTime, r.BlueprintId, r.Units})
 		})
 	}
 }
