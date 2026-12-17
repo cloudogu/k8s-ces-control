@@ -337,7 +337,7 @@ func TestLoggingService_ApplyLogLevelWithRestart(t *testing.T) {
 		{pb.LogLevel_DEBUG, doguinteraction.LevelDebug},
 		{pb.LogLevel_INFO, doguinteraction.LevelInfo},
 		{pb.LogLevel_WARN, doguinteraction.LevelWarn},
-		{pb.LogLevel_ERROR, doguinteraction.LevelErrorUnspecified},
+		{pb.LogLevel_ERROR, doguinteraction.LevelError},
 	}
 	for _, level := range levels {
 		t.Run("should set log level "+level.proto.String(), func(t *testing.T) {

@@ -17,7 +17,7 @@ func TestCreateLogLevelFromProto(t *testing.T) {
 		{pbLogging.LogLevel_DEBUG, doguinteraction.LevelDebug},
 		{pbLogging.LogLevel_INFO, doguinteraction.LevelInfo},
 		{pbLogging.LogLevel_WARN, doguinteraction.LevelWarn},
-		{pbLogging.LogLevel_ERROR, doguinteraction.LevelErrorUnspecified},
+		{pbLogging.LogLevel_ERROR, doguinteraction.LevelError},
 	}
 	for _, tt := range tests {
 		t.Run("should map "+tt.input.String(), func(t *testing.T) {

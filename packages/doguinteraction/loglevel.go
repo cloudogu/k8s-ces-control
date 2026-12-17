@@ -22,10 +22,11 @@ func logLevelNotFoundError(err error) error {
 type LogLevel int
 
 const (
-	LevelErrorUnspecified LogLevel = iota
+	LevelError LogLevel = iota
 	LevelWarn
 	LevelInfo
 	LevelDebug
+	LevelUnknown
 )
 
 // String converts LogLevel type to a string
@@ -37,8 +38,10 @@ func (l LogLevel) String() string {
 		return "INFO"
 	case LevelWarn:
 		return "WARN"
-	case LevelErrorUnspecified:
+	case LevelError:
 		return "ERROR"
+	case LevelUnknown:
+		return "UNKNOWN"
 	default:
 		return "WARN"
 	}
@@ -47,8 +50,8 @@ func (l LogLevel) String() string {
 // parseLogLevel maps a string to a LogLevel, ignoring case.
 func parseLogLevel(sLevel string) (LogLevel, error) {
 	switch strings.ToUpper(sLevel) {
-	case LevelErrorUnspecified.String():
-		return LevelErrorUnspecified, nil
+	case LevelError.String():
+		return LevelError, nil
 	case LevelWarn.String():
 		return LevelWarn, nil
 	case LevelInfo.String():
@@ -56,15 +59,28 @@ func parseLogLevel(sLevel string) (LogLevel, error) {
 	case LevelDebug.String():
 		return LevelDebug, nil
 	default:
-		return LevelErrorUnspecified, errors.New("unknown log level")
+		return LevelError, errors.New("unknown log level")
 	}
 }
 
 // GetLogLevel returns the log level currently set for the given dogu.
-// If the dogu config has no log level, the default of the dogu.json is used.
-// If neither is set or the value is invalid, LevelErrorUnspecified is returned without an error.
-// An error is only returned if the dogu config or the dogu.json cannot be read.
+//
+// For a V3 dogu, LevelUnknown is returned.
+//
+// For a v2 dogu, the log level is read from the dogu config. If the dogu config has no log level, the default of the
+// dogu.json is used. If neither is set or the value is invalid, LevelError is returned without an error.
+//
+// An error is only returned if the Dogu CR, the dogu config or the dogu.json cannot be read.
 func (d *Interactor) GetLogLevel(ctx context.Context, doguName string) (LogLevel, error) {
+	dogu, err := d.doguClient.Get(ctx, doguName, metav1.GetOptions{})
+	if err != nil {
+		return LevelError, logLevelNotFoundError(fmt.Errorf("could not get dogu %s: %w", doguName, err))
+	}
+
+	if dogu.IsV3() {
+		return LevelUnknown, nil
+	}
+
 	_, level, err := d.readLogLevel(ctx, doguName)
 	return level, err
 }
@@ -125,12 +141,12 @@ func (d *Interactor) writeLogLevel(ctx context.Context, doguName string, level L
 func (d *Interactor) readLogLevel(ctx context.Context, doguName string) (config.DoguConfig, LogLevel, error) {
 	doguConfig, err := d.doguConfigRepository.Get(ctx, common.SimpleName(doguName))
 	if err != nil {
-		return config.DoguConfig{}, LevelErrorUnspecified, logLevelNotFoundError(err)
+		return config.DoguConfig{}, LevelError, logLevelNotFoundError(err)
 	}
 
 	level, err := d.currentLogLevel(ctx, doguName, doguConfig)
 	if err != nil {
-		return config.DoguConfig{}, LevelErrorUnspecified, logLevelNotFoundError(err)
+		return config.DoguConfig{}, LevelError, logLevelNotFoundError(err)
 	}
 
 	return doguConfig, level, nil
@@ -145,19 +161,19 @@ func (d *Interactor) currentLogLevel(ctx context.Context, doguName string, doguC
 		var err error
 		levelStr, err = d.defaultLogLevel(ctx, doguName)
 		if err != nil {
-			return LevelErrorUnspecified, fmt.Errorf("could not get default log level from dogu.json: %w", err)
+			return LevelError, fmt.Errorf("could not get default log level from dogu.json: %w", err)
 		}
 	}
 
 	if levelStr == "" {
 		logrus.Warnf("log level for dogu %s is neither set in config nor in dogu.json", doguName)
-		return LevelErrorUnspecified, nil
+		return LevelError, nil
 	}
 
 	level, err := parseLogLevel(levelStr)
 	if err != nil {
 		logrus.Warnf("invalid log level set for dogu %s: %s", doguName, levelStr)
-		return LevelErrorUnspecified, nil
+		return LevelError, nil
 	}
 
 	return level, nil

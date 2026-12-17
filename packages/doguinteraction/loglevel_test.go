@@ -41,12 +41,52 @@ func runningDogu() *v3beta1.Dogu {
 	return &v3beta1.Dogu{Spec: v3beta1.DoguSpec{Name: "test"}}
 }
 
+// v2DoguClient returns a dogu client that provides the dogu "test" as v2 dogu.
+func v2DoguClient(t *testing.T) *mockDoguClient {
+	doguClientMock := newMockDoguClient(t)
+	doguClientMock.EXPECT().Get(testCtx, "test", metav1.GetOptions{}).Return(runningDogu(), nil)
+	return doguClientMock
+}
+
 func TestInteractor_GetLogLevel(t *testing.T) {
+	t.Run("should return UNKNOWN for a V3 dogu", func(t *testing.T) {
+		// given
+		doguClientMock := newMockDoguClient(t)
+		doguClientMock.EXPECT().Get(testCtx, "test", metav1.GetOptions{}).Return(&v3beta1.Dogu{
+			Spec: v3beta1.DoguSpec{Name: "test", DoguApiVersion: v3beta1.DoguApiVersionV3},
+		}, nil)
+		sut := &Interactor{doguClient: doguClientMock}
+
+		// when
+		level, err := sut.GetLogLevel(testCtx, "test")
+
+		// then
+		require.NoError(t, err)
+		assert.Equal(t, LevelUnknown, level)
+		assert.Equal(t, "UNKNOWN", level.String())
+	})
+
+	t.Run("should return error if the dogu CR cannot be read", func(t *testing.T) {
+		// given
+		doguClientMock := newMockDoguClient(t)
+		doguClientMock.EXPECT().Get(testCtx, "test", metav1.GetOptions{}).Return(nil, assert.AnError)
+		sut := &Interactor{doguClient: doguClientMock}
+
+		// when
+		level, err := sut.GetLogLevel(testCtx, "test")
+
+		// then
+		require.Error(t, err)
+		assert.Equal(t, LevelError, level)
+		assert.ErrorIs(t, err, assert.AnError)
+		assert.ErrorContains(t, err, "could not get current log level")
+	})
+
 	t.Run("should read the log level from the dogu config", func(t *testing.T) {
 		// given
 		repoMock := newMockDoguConfigRepository(t)
 		repoMock.EXPECT().Get(testCtx, common.SimpleName("test")).Return(doguConfigWithLogLevel("info"), nil)
-		sut := &Interactor{doguConfigRepository: repoMock}
+		sut := &Interactor{doguClient: v2DoguClient(t), doguConfigRepository: repoMock}
 
 		// when
 		level, err := sut.GetLogLevel(testCtx, "test")
@@ -62,7 +102,7 @@ func TestInteractor_GetLogLevel(t *testing.T) {
 		repoMock.EXPECT().Get(testCtx, common.SimpleName("test")).Return(doguConfigWithLogLevel(""), nil)
 		registryMock := newMockLocalDoguRegistry(t)
 		registryMock.EXPECT().GetCurrent(testCtx, "test").Return(descriptorWithDefaultLogLevel("WARN"), nil)
-		sut := &Interactor{doguConfigRepository: repoMock, localDoguRegistry: registryMock}
+		sut := &Interactor{doguClient: v2DoguClient(t), doguConfigRepository: repoMock, localDoguRegistry: registryMock}
 
 		// when
 		level, err := sut.GetLogLevel(testCtx, "test")
@@ -78,35 +118,35 @@ func TestInteractor_GetLogLevel(t *testing.T) {
 		repoMock.EXPECT().Get(testCtx, common.SimpleName("test")).Return(doguConfigWithLogLevel(""), nil)
 		registryMock := newMockLocalDoguRegistry(t)
 		registryMock.EXPECT().GetCurrent(testCtx, "test").Return(descriptorWithDefaultLogLevel(""), nil)
-		sut := &Interactor{doguConfigRepository: repoMock, localDoguRegistry: registryMock}
+		sut := &Interactor{doguClient: v2DoguClient(t), doguConfigRepository: repoMock, localDoguRegistry: registryMock}
 
 		// when
 		level, err := sut.GetLogLevel(testCtx, "test")
 
 		// then
 		require.NoError(t, err)
-		assert.Equal(t, LevelErrorUnspecified, level)
+		assert.Equal(t, LevelError, level)
 	})
 
 	t.Run("should return ERROR for an invalid log level", func(t *testing.T) {
 		// given
 		repoMock := newMockDoguConfigRepository(t)
 		repoMock.EXPECT().Get(testCtx, common.SimpleName("test")).Return(doguConfigWithLogLevel("verbose"), nil)
-		sut := &Interactor{doguConfigRepository: repoMock}
+		sut := &Interactor{doguClient: v2DoguClient(t), doguConfigRepository: repoMock}
 
 		// when
 		level, err := sut.GetLogLevel(testCtx, "test")
 
 		// then
 		require.NoError(t, err)
-		assert.Equal(t, LevelErrorUnspecified, level)
+		assert.Equal(t, LevelError, level)
 	})
 
 	t.Run("should return error if the dogu config cannot be read", func(t *testing.T) {
 		// given
 		repoMock := newMockDoguConfigRepository(t)
 		repoMock.EXPECT().Get(testCtx, common.SimpleName("test")).Return(config.DoguConfig{}, assert.AnError)
-		sut := &Interactor{doguConfigRepository: repoMock}
+		sut := &Interactor{doguClient: v2DoguClient(t), doguConfigRepository: repoMock}
 
 		// when
 		_, err := sut.GetLogLevel(testCtx, "test")
@@ -123,7 +163,7 @@ func TestInteractor_GetLogLevel(t *testing.T) {
 		repoMock.EXPECT().Get(testCtx, common.SimpleName("test")).Return(doguConfigWithLogLevel(""), nil)
 		registryMock := newMockLocalDoguRegistry(t)
 		registryMock.EXPECT().GetCurrent(testCtx, "test").Return(nil, assert.AnError)
-		sut := &Interactor{doguConfigRepository: repoMock, localDoguRegistry: registryMock}
+		sut := &Interactor{doguClient: v2DoguClient(t), doguConfigRepository: repoMock, localDoguRegistry: registryMock}
 
 		// when
 		_, err := sut.GetLogLevel(testCtx, "test")
@@ -284,7 +324,7 @@ func Test_parseLogLevel(t *testing.T) {
 		{"debug", LevelDebug},
 		{"INFO", LevelInfo},
 		{"WARN", LevelWarn},
-		{"ERROR", LevelErrorUnspecified},
+		{"ERROR", LevelError},
 	}
 	for _, tt := range tests {
 		t.Run("should parse "+tt.input, func(t *testing.T) {
@@ -317,7 +357,8 @@ func TestLogLevel_String(t *testing.T) {
 		{LevelDebug, "DEBUG"},
 		{LevelInfo, "INFO"},
 		{LevelWarn, "WARN"},
-		{LevelErrorUnspecified, "ERROR"},
+		{LevelError, "ERROR"},
+		{LevelUnknown, "UNKNOWN"},
 		{LogLevel(100), "WARN"},
 	}
 	for _, tt := range tests {

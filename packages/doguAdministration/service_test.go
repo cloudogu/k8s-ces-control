@@ -79,7 +79,7 @@ func Test_server_GetDoguList(t *testing.T) {
 		}, nil)
 		logLevelGetterMock := newMockDoguLogLevelGetter(t)
 		logLevelGetterMock.EXPECT().GetLogLevel(testCtx, "will-succeed").Return(doguinteraction.LevelDebug, nil)
-		logLevelGetterMock.EXPECT().GetLogLevel(testCtx, "will-succeed-too").Return(doguinteraction.LevelErrorUnspecified, assert.AnError)
+		logLevelGetterMock.EXPECT().GetLogLevel(testCtx, "will-succeed-too").Return(doguinteraction.LevelError, assert.AnError)
 		sut := &server{installedDoguLister: listerMock, doguLogLevelGetter: logLevelGetterMock}
 
 		// when
@@ -91,6 +91,28 @@ func Test_server_GetDoguList(t *testing.T) {
 			Dogus: []*doguAdministration.Dogu{
 				{Name: "will-succeed", DisplayName: "WillSucceed", Version: "1.2.3-2", Description: "asdf", Tags: []string{"example"}, LogLevel: "DEBUG", Category: "Development Apps"},
 				{Name: "will-succeed-too", DisplayName: "WillSucceedToo", Version: "3.2.1-1", Description: "qwert", Tags: []string{"example", "banana"}, LogLevel: "ERROR"},
+			},
+		}, actual)
+	})
+
+	t.Run("should map a V3 dogu with unknown log level", func(t *testing.T) {
+		// given
+		listerMock := newMockInstalledDoguLister(t)
+		listerMock.EXPECT().List(testCtx).Return([]doguinteraction.Dogu{
+			{Name: "grafana", DisplayName: "Grafana", Version: "12.1.0", Description: "Dashboards", Tags: []string{"monitoring", "warp"}, Category: "Monitoring", DoguApiVersion: doguinteraction.DoguApiVersionV3, HasMetadata: true},
+		}, nil)
+		logLevelGetterMock := newMockDoguLogLevelGetter(t)
+		logLevelGetterMock.EXPECT().GetLogLevel(testCtx, "grafana").Return(doguinteraction.LevelUnknown, nil)
+		sut := &server{installedDoguLister: listerMock, doguLogLevelGetter: logLevelGetterMock}
+
+		// when
+		actual, err := sut.GetDoguList(testCtx, nil)
+
+		// then
+		require.NoError(t, err)
+		assert.Equal(t, &doguAdministration.DoguListResponse{
+			Dogus: []*doguAdministration.Dogu{
+				{Name: "grafana", DisplayName: "Grafana", Version: "12.1.0", Description: "Dashboards", Tags: []string{"monitoring", "warp"}, LogLevel: "UNKNOWN", Category: "Monitoring"},
 			},
 		}, actual)
 	})

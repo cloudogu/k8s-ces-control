@@ -17,8 +17,8 @@ func CreateLogLevelFromProto(pLevel pb.LogLevel) (doguinteraction.LogLevel, erro
 	case pb.LogLevel_WARN:
 		return doguinteraction.LevelWarn, nil
 	case pb.LogLevel_ERROR:
-		return doguinteraction.LevelErrorUnspecified, nil
+		return doguinteraction.LevelError, nil
 	default:
-		return doguinteraction.LevelErrorUnspecified, fmt.Errorf("unknown log level: %v", pLevel)
+		return doguinteraction.LevelError, fmt.Errorf("unknown log level: %v", pLevel)
 	}
 }

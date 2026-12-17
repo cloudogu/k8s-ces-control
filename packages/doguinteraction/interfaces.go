@@ -13,6 +13,7 @@ import (
 
 // doguClient reads and writes Dogu CRs in the v3beta1 representation.
 type doguClient interface {
+	List(ctx context.Context, opts metav1.ListOptions) (*v3beta1.DoguList, error)
 	Get(ctx context.Context, name string, opts metav1.GetOptions) (*v3beta1.Dogu, error)
 	Update(ctx context.Context, dogu *v3beta1.Dogu, opts metav1.UpdateOptions) (*v3beta1.Dogu, error)
 }
@@ -26,8 +27,6 @@ type doguRestartClient interface {
 type localDoguRegistry interface {
 	// GetCurrent retrieves the dogu.json of the currently installed version of the given dogu.
 	GetCurrent(ctx context.Context, simpleDoguName string) (*core.Dogu, error)
-	// GetCurrentOfAll retrieves the dogu.json of the currently installed versions of all dogus.
-	GetCurrentOfAll(ctx context.Context) ([]*core.Dogu, error)
 }
 
 type doguConfigRepository interface {
