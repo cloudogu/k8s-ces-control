@@ -240,12 +240,11 @@ func (llp *LokiLogProvider) doLokiHttpQuery(lokiUrl string) (*lokiResponse, erro
 	if err != nil {
 		return nil, fmt.Errorf("failed to execute request with url [%s]: %w", lokiUrl, err)
 	}
-	defer func(Body io.ReadCloser) {
-		err := Body.Close()
-		if err != nil {
+	defer func() {
+		if err := resp.Body.Close(); err != nil {
 			logrus.Errorf("error while closing response body of loki query: %v", err)
 		}
-	}(resp.Body)
+	}()
 
 	logrus.Debugf("received loki response with status: %s and code: %d", resp.Status, resp.StatusCode)
 	if resp.StatusCode != http.StatusOK {

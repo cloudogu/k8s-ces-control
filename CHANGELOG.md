@@ -6,6 +6,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Added
+- [#117] Backups and restores are handled unit-based: outcome (incl. partially succeeded), backup coverage, legacy
+  marker, units with their states, restore id, restore coverage, backup coverage of the restored backup and restore
+  end time added; see `docs/operations/backup_en.md`
+- [#117] Restores can be limited to a selection of units
+- [#117] `LastSuccessful` returns the newest succeeded full or legacy backup, `NotFound` if there is none
+
+### Changed
+- [#117] Backup `status` and restore `success` are derived from conditions and unit states instead of `status.status`
+- [#117] Listing backups and creating restores work without a Blueprint and without the Blueprint CRD
+- [#117] Backup compatibility checks the installed Dogu resources instead of the blueprint's dogu list; `restorable`
+  means compatible and succeeded
+- [#117] Update k8s-backup-lib to unreleased b7f405b, k8s-component-lib to v1.15.0, ces-control-api, k8s libs, makefiles and Go to 1.27.5
 
 ## [v1.13.0] - 2026-09-21
 ### Added

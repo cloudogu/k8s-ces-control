@@ -6,6 +6,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
+	"time"
+
 	common "github.com/cloudogu/ces-commons-lib/dogu"
 	"github.com/cloudogu/cesapp-lib/core"
 	v2 "github.com/cloudogu/k8s-dogu-lib/v2/api/v2"
@@ -13,8 +16,6 @@ import (
 	"google.golang.org/protobuf/types/known/emptypb"
 	"google.golang.org/protobuf/types/known/timestamppb"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"strings"
-	"time"
 
 	pb "github.com/cloudogu/ces-control-api/generated/logging"
 	"github.com/cloudogu/k8s-ces-control/packages/stream"
@@ -35,6 +36,12 @@ const (
 
 type doguLogMessagesServer interface {
 	pb.DoguLogMessages_GetForDoguServer
+}
+
+//nolint:unused
+//goland:noinspection GoUnusedType
+type doguLogMessagesQueryServer interface {
+	pb.DoguLogMessages_QueryForDoguServer
 }
 
 type doguRestarter interface {

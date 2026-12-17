@@ -1,7 +1,7 @@
 # Set these to the desired values
 ARTIFACT_ID=k8s-ces-control
 VERSION=1.13.0
-GOTAG=1.26.0
+GOTAG=1.27.5
 STAGE?=production
 LOG_LEVEL?=info
 
@@ -12,8 +12,8 @@ SHELL = /usr/bin/env bash -o pipefail
 ## Image URL to use all building/pushing image targets
 IMAGE?=cloudogu/${ARTIFACT_ID}:${VERSION}
 
-MAKEFILES_VERSION=10.10.0
-LINT_VERSION?=v2.9.0
+MAKEFILES_VERSION=11.5.0
+LINT_VERSION=v2.16.0
 .DEFAULT_GOAL:=default
 GENERATION_TARGET_DIR=generated
 GENERATION_SOURCE_DIR=grpc-protobuf

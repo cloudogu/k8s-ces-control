@@ -5,7 +5,7 @@ import (
 	"os"
 
 	"github.com/bombsimon/logrusr/v2"
-	backupClientV1 "github.com/cloudogu/k8s-backup-lib/api/ecosystem"
+	backupClientV1 "github.com/cloudogu/k8s-backup-lib/client/typed/api/v1"
 	bpo_kubernetes "github.com/cloudogu/k8s-blueprint-lib/v3/client"
 	"github.com/cloudogu/k8s-ces-control/packages/doguAdministration"
 	componentClientV1 "github.com/cloudogu/k8s-component-lib/client"
@@ -143,11 +143,12 @@ func configureCurrentStage() error {
 		return nil
 	}
 
-	if stage == stageProduction {
+	switch stage {
+	case stageProduction:
 		logrus.Infoln("Using stage [production].")
-	} else if stage == stageDevelopment {
+	case stageDevelopment:
 		logrus.Warningf("Using stage [development]. This is not recommended for production systems!")
-	} else {
+	default:
 		return fmt.Errorf("found invalid value [%s] for environment variable [%s], only the values [production, development] are valid values", stage, stagingEnvironmentVariable)
 	}
 
