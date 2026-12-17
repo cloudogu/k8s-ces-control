@@ -6,10 +6,7 @@ import (
 
 	"github.com/cloudogu/ces-control-api/generated/backup"
 	backupV1 "github.com/cloudogu/k8s-backup-lib/api/v1"
-	v3 "github.com/cloudogu/k8s-blueprint-lib/v3/api/v3"
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/mock"
-	"github.com/stretchr/testify/require"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
@@ -32,7 +29,7 @@ type backupView struct {
 	units       []*backup.BackupUnit
 }
 
-func Test_AllBackups_mapping(t *testing.T) {
+func Test_mapBackup(t *testing.T) {
 	legacyAnnotations := map[string]string{blueprintIdAnnotation: "legacy-blueprint"}
 	succeeded := condition(backupV1.ConditionSucceeded, metav1.ConditionTrue)
 	failed := condition(backupV1.ConditionSucceeded, metav1.ConditionFalse)
@@ -153,85 +150,41 @@ func Test_AllBackups_mapping(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			testCtx := t.Context()
-			tt.backup.Name = "backup-20261213-1030"
-			backupClientMock := newMockBackupInterface(t)
-			backupClientMock.EXPECT().List(testCtx, metav1.ListOptions{}).Return(&backupV1.BackupList{Items: []backupV1.Backup{tt.backup}}, nil)
-			lister := newMockBlueprintLister(t)
-			lister.EXPECT().List(testCtx, mock.Anything).Return(&v3.BlueprintList{}, nil)
-			doguListerMock := newMockDoguLister(t)
-			doguListerMock.EXPECT().List(testCtx, metav1.ListOptions{}).Return(installedDogus(), nil)
-			sut := DefaultBackupService{backupClient: backupClientMock, blueprintLister: lister, doguLister: doguListerMock}
+			got := mapBackup(&tt.backup, nil)
 
-			got, err := sut.AllBackups(testCtx, &backup.GetAllBackupsRequest{})
-
-			require.NoError(t, err)
-			require.Len(t, got.Backups, 1)
-			b := got.Backups[0]
-			assert.Equal(t, tt.want, backupView{b.Status, b.Outcome, b.BackupCoverage, b.Legacy, b.BlueprintId, b.Units})
+			assert.Equal(t, tt.want, backupView{got.Status, got.Outcome, got.BackupCoverage, got.Legacy, got.BlueprintId, got.Units})
 		})
 	}
 }
 
-func Test_AllBackups_restorableOnlyIfCompatibleAndSucceeded(t *testing.T) {
+func Test_mapBackup_compatibleAndRestorable(t *testing.T) {
 	succeeded := condition(backupV1.ConditionSucceeded, metav1.ConditionTrue)
+	incompatible := []string{`blueprint ID differs: backup "bp", system "other"`}
 	tests := []struct {
-		name            string
-		status          backupV1.BackupStatus
-		systemBlueprint string
-		want            bool
+		name           string
+		status         backupV1.BackupStatus
+		reasons        []string
+		wantCompatible bool
+		wantRestorable bool
 	}{
-		{name: "compatible succeeded legacy backup", status: backupV1.BackupStatus{Conditions: []metav1.Condition{succeeded}}, systemBlueprint: "bp", want: true},
-		{name: "incompatible succeeded legacy backup", status: backupV1.BackupStatus{Conditions: []metav1.Condition{succeeded}}, systemBlueprint: "other", want: false},
+		{name: "compatible succeeded legacy backup", status: backupV1.BackupStatus{Conditions: []metav1.Condition{succeeded}}, wantCompatible: true, wantRestorable: true},
+		{name: "incompatible succeeded legacy backup", status: backupV1.BackupStatus{Conditions: []metav1.Condition{succeeded}}, reasons: incompatible},
 		{name: "compatible partially succeeded backup", status: backupV1.BackupStatus{
 			Conditions:   []metav1.Condition{condition(backupV1.ConditionSucceeded, metav1.ConditionFalse)},
 			GlobalConfig: &backupV1.GlobalConfigStatus{UnitStatus: unitStatus(backupV1.UnitStateSucceeded)},
 			Components:   &backupV1.ComponentsUnitStatus{UnitStatus: unitStatus(backupV1.UnitStateFailed)},
-		}, systemBlueprint: "bp", want: false},
-		{name: "compatible in progress backup", status: backupV1.BackupStatus{}, systemBlueprint: "bp", want: false},
+		}, wantCompatible: true},
+		{name: "compatible in progress backup", status: backupV1.BackupStatus{}, wantCompatible: true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			testCtx := t.Context()
-			backupCR := backupV1.Backup{Name: "backup-20261213-1030", Annotations: map[string]string{blueprintIdAnnotation: "bp"}, Status: tt.status}
-			backupClientMock := newMockBackupInterface(t)
-			backupClientMock.EXPECT().List(testCtx, metav1.ListOptions{}).Return(&backupV1.BackupList{Items: []backupV1.Backup{backupCR}}, nil)
-			lister := newMockBlueprintLister(t)
-			lister.EXPECT().List(testCtx, mock.Anything).Return(systemBlueprints(tt.systemBlueprint), nil)
-			doguListerMock := newMockDoguLister(t)
-			doguListerMock.EXPECT().List(testCtx, metav1.ListOptions{}).Return(installedDogus(), nil)
-			sut := DefaultBackupService{backupClient: backupClientMock, blueprintLister: lister, doguLister: doguListerMock}
+			got := mapBackup(&backupV1.Backup{Status: tt.status}, tt.reasons)
 
-			got, err := sut.AllBackups(testCtx, &backup.GetAllBackupsRequest{})
-
-			require.NoError(t, err)
-			require.Len(t, got.Backups, 1)
-			assert.Equal(t, tt.want, got.Backups[0].Restorable)
+			assert.Equal(t, tt.wantCompatible, got.Compatible)
+			assert.Equal(t, tt.reasons, got.IncompatibilityReasons)
+			assert.Equal(t, tt.wantRestorable, got.Restorable)
 		})
 	}
-}
-
-func Test_AllBackups_skipsDeletingBackups(t *testing.T) {
-	testCtx := t.Context()
-	now := metav1.Now()
-	backups := []backupV1.Backup{
-		{Name: "deleting-condition", Status: backupV1.BackupStatus{Conditions: []metav1.Condition{condition(backupV1.ConditionDeleting, metav1.ConditionTrue)}}},
-		{Name: "deletion-timestamp", DeletionTimestamp: &now},
-		{Name: "kept", Status: backupV1.BackupStatus{Conditions: []metav1.Condition{condition(backupV1.ConditionDeleting, metav1.ConditionFalse)}}},
-	}
-	backupClientMock := newMockBackupInterface(t)
-	backupClientMock.EXPECT().List(testCtx, metav1.ListOptions{}).Return(&backupV1.BackupList{Items: backups}, nil)
-	lister := newMockBlueprintLister(t)
-	lister.EXPECT().List(testCtx, mock.Anything).Return(&v3.BlueprintList{}, nil)
-	doguListerMock := newMockDoguLister(t)
-	doguListerMock.EXPECT().List(testCtx, metav1.ListOptions{}).Return(installedDogus(), nil)
-	sut := DefaultBackupService{backupClient: backupClientMock, blueprintLister: lister, doguLister: doguListerMock}
-
-	got, err := sut.AllBackups(testCtx, &backup.GetAllBackupsRequest{})
-
-	require.NoError(t, err)
-	require.Len(t, got.Backups, 1)
-	assert.Equal(t, "kept", got.Backups[0].Id)
 }
 
 type restoreView struct {
@@ -244,7 +197,7 @@ type restoreView struct {
 	units           []*backup.RestoreUnit
 }
 
-func Test_AllRestores_mapping(t *testing.T) {
+func Test_mapRestore(t *testing.T) {
 	succeeded := condition(backupV1.ConditionSucceeded, metav1.ConditionTrue)
 	failed := condition(backupV1.ConditionSucceeded, metav1.ConditionFalse)
 
@@ -335,18 +288,11 @@ func Test_AllRestores_mapping(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			testCtx := t.Context()
 			tt.restore.Name = "restore-20261213-1030"
 			tt.restore.Spec.BackupName = "backup-20261213-1000"
-			restoreClientMock := newMockRestoreInterface(t)
-			restoreClientMock.EXPECT().List(testCtx, metav1.ListOptions{}).Return(&backupV1.RestoreList{Items: []backupV1.Restore{tt.restore}}, nil)
-			sut := DefaultBackupService{restoreClient: restoreClientMock}
 
-			got, err := sut.AllRestores(testCtx, &backup.GetAllRestoresRequest{})
+			r := mapRestore(&tt.restore)
 
-			require.NoError(t, err)
-			require.Len(t, got.Restores, 1)
-			r := got.Restores[0]
 			assert.Equal(t, "backup-20261213-1000", r.BackupId)
 			assert.Equal(t, "restore-20261213-1030", r.Id)
 			assert.Equal(t, tt.want, restoreView{r.Success, r.Outcome, r.RestoreCoverage, r.BackupCoverage, r.EndTime, r.BlueprintId, r.Units})

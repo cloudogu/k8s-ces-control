@@ -23,9 +23,7 @@ import (
 )
 
 func Test_getAllBackups(t *testing.T) {
-	backupAnnotations := make(map[string]string)
-	backupAnnotations["backup.cloudogu.com/dogus"] = "[{\"name\": \"hallowelt/bluespice\", \"version\": \"4.5.5-3\"},{\"name\": \"official\", \"version\": \"7.2.6-3\"}]"
-	backupAnnotations["backup.cloudogu.com/blueprintId"] = "all-dogus-sample"
+	backupAnnotations := map[string]string{blueprintIdAnnotation: "all-dogus-sample"}
 
 	t.Run("should return all backups", func(t *testing.T) {
 		// given
@@ -262,6 +260,105 @@ func Test_CreateRestore_rejectsIncompatibleBackup(t *testing.T) {
 	assert.Equal(t, codes.FailedPrecondition, status.Code(err))
 	assert.Contains(t, err.Error(), `blueprint ID differs: backup "bp", system "other"`)
 	assert.Contains(t, err.Error(), "dogu cas: not installed, backup 7.0.0-1")
+}
+
+func Test_CreateRestore_rejectsInvalidSelection(t *testing.T) {
+	testCtx := t.Context()
+	backupClientMock := newMockBackupInterface(t)
+	backupClientMock.EXPECT().Get(testCtx, "backup-20261213-1030", metav1.GetOptions{}).Return(&backupV1.Backup{
+		Name: "backup-20261213-1030", Status: testBackupStatus(true),
+	}, nil)
+	// mocks without expectations: no compatibility check and no restore on an invalid selection
+	sut := DefaultBackupService{
+		backupClient: backupClientMock, restoreClient: newMockRestoreInterface(t),
+		blueprintLister: newMockBlueprintLister(t), doguLister: newMockDoguLister(t),
+	}
+
+	_, err := sut.CreateRestore(testCtx, &backup.CreateRestoreRequest{
+		BackupId: "backup-20261213-1030", Selection: &backup.UnitSelection{Dogus: []string{"cas", "redmine"}, Components: []string{"k8s-loki", "k8s-velero"}},
+	})
+
+	require.Error(t, err)
+	assert.Equal(t, codes.InvalidArgument, status.Code(err))
+	assert.Equal(t, "invalid selection for backup backup-20261213-1030: dogu redmine: not in the backup; component k8s-velero: not in the backup", status.Convert(err).Message())
+}
+
+func Test_CreateRestore_restoresSelectedUnits(t *testing.T) {
+	testCtx := t.Context()
+	backupClientMock := newMockBackupInterface(t)
+	backupClientMock.EXPECT().Get(testCtx, "backup-20261213-1030", metav1.GetOptions{}).Return(&backupV1.Backup{
+		Name: "backup-20261213-1030", Status: testBackupStatus(true),
+	}, nil)
+	lister := newMockBlueprintLister(t)
+	lister.EXPECT().List(testCtx, mock.Anything).Return(&v3.BlueprintList{}, nil)
+	doguListerMock := newMockDoguLister(t)
+	doguListerMock.EXPECT().List(testCtx, metav1.ListOptions{}).Return(installedDogus(selectionCas, selectionLdap, selectionRedmine), nil)
+	var created *backupV1.Restore
+	restoreClientMock := newMockRestoreInterface(t)
+	restoreClientMock.EXPECT().Create(testCtx, mock.Anything, metav1.CreateOptions{}).
+		RunAndReturn(func(_ context.Context, restore *backupV1.Restore, _ metav1.CreateOptions) (*backupV1.Restore, error) {
+			created = restore
+			return restore, nil
+		})
+	sut := DefaultBackupService{backupClient: backupClientMock, restoreClient: restoreClientMock, blueprintLister: lister, doguLister: doguListerMock}
+
+	_, err := sut.CreateRestore(testCtx, &backup.CreateRestoreRequest{
+		BackupId: "backup-20261213-1030", Selection: &backup.UnitSelection{Dogus: []string{"ldap"}, Components: []string{"k8s-prometheus"}, GlobalConfig: true},
+	})
+
+	require.NoError(t, err)
+	require.NotNil(t, created)
+	assert.Equal(t, backupV1.RestoreSpec{
+		BackupName: "backup-20261213-1030", ExcludedDogus: []string{"cas"}, ExcludedComponents: []string{"k8s-loki"},
+		Options: &backupV1.UnitOptions{IgnoreV2Dogus: true},
+	}, created.Spec)
+}
+
+func Test_AllBackups_reportsCompatibility(t *testing.T) {
+	testCtx := t.Context()
+	backupClientMock := newMockBackupInterface(t)
+	backupClientMock.EXPECT().List(testCtx, metav1.ListOptions{}).Return(&backupV1.BackupList{Items: []backupV1.Backup{{
+		Name:   "backup-20261213-1030",
+		Status: backupV1.BackupStatus{BlueprintID: "bp", Dogus: []backupV1.DoguUnitStatus{{Name: "cas", Version: "7.0.0-1"}}},
+	}}}, nil)
+	lister := newMockBlueprintLister(t)
+	lister.EXPECT().List(testCtx, mock.Anything).Return(systemBlueprints("other"), nil)
+	doguListerMock := newMockDoguLister(t)
+	doguListerMock.EXPECT().List(testCtx, metav1.ListOptions{}).Return(installedDogus(backupV1.DoguVersion{Name: "cas", Version: "7.1.0-1"}), nil)
+	sut := DefaultBackupService{backupClient: backupClientMock, blueprintLister: lister, doguLister: doguListerMock}
+
+	got, err := sut.AllBackups(testCtx, &backup.GetAllBackupsRequest{})
+
+	require.NoError(t, err)
+	require.Len(t, got.Backups, 1)
+	assert.False(t, got.Backups[0].Compatible)
+	assert.Equal(t, []string{
+		`blueprint ID differs: backup "bp", system "other"`,
+		"dogu cas: installed 7.1.0-1, backup 7.0.0-1",
+	}, got.Backups[0].IncompatibilityReasons)
+}
+
+func Test_AllBackups_skipsDeletingBackups(t *testing.T) {
+	testCtx := t.Context()
+	now := metav1.Now()
+	backups := []backupV1.Backup{
+		{Name: "deleting-condition", Status: backupV1.BackupStatus{Conditions: []metav1.Condition{condition(backupV1.ConditionDeleting, metav1.ConditionTrue)}}},
+		{Name: "deletion-timestamp", DeletionTimestamp: &now},
+		{Name: "kept", Status: backupV1.BackupStatus{Conditions: []metav1.Condition{condition(backupV1.ConditionDeleting, metav1.ConditionFalse)}}},
+	}
+	backupClientMock := newMockBackupInterface(t)
+	backupClientMock.EXPECT().List(testCtx, metav1.ListOptions{}).Return(&backupV1.BackupList{Items: backups}, nil)
+	lister := newMockBlueprintLister(t)
+	lister.EXPECT().List(testCtx, mock.Anything).Return(&v3.BlueprintList{}, nil)
+	doguListerMock := newMockDoguLister(t)
+	doguListerMock.EXPECT().List(testCtx, metav1.ListOptions{}).Return(installedDogus(), nil)
+	sut := DefaultBackupService{backupClient: backupClientMock, blueprintLister: lister, doguLister: doguListerMock}
+
+	got, err := sut.AllBackups(testCtx, &backup.GetAllBackupsRequest{})
+
+	require.NoError(t, err)
+	require.Len(t, got.Backups, 1)
+	assert.Equal(t, "kept", got.Backups[0].Id)
 }
 
 func Test_doguListErrorFails(t *testing.T) {
