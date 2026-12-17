@@ -4,6 +4,7 @@ import (
 	"archive/zip"
 	"bytes"
 	"context"
+	"fmt"
 	pb "github.com/cloudogu/ces-control-api/generated/logging"
 	"github.com/cloudogu/k8s-ces-control/packages/doguinteraction"
 	"github.com/stretchr/testify/assert"
@@ -377,6 +378,22 @@ func TestLoggingService_ApplyLogLevelWithRestart(t *testing.T) {
 		// then
 		assert.Nil(t, resp)
 		assert.Equal(t, codes.InvalidArgument, status.Code(err))
+	})
+
+	t.Run("should return FailedPrecondition if the dogu does not support setting the log level", func(t *testing.T) {
+		// given
+		setterMock := newMockDoguLogLevelSetter(t)
+		notSupportedErr := fmt.Errorf("%w: V3 dogu test does not support the configurable key mainLogLevel", doguinteraction.ErrLogLevelNotSupported)
+		setterMock.EXPECT().SetLogLevel(context.TODO(), "test", doguinteraction.LevelDebug).Return(notSupportedErr)
+		sut := NewLoggingService(newMockLogProvider(t), setterMock)
+
+		// when
+		resp, err := sut.ApplyLogLevelWithRestart(context.TODO(), &pb.LogLevelRequest{DoguName: "test", LogLevel: pb.LogLevel_DEBUG})
+
+		// then
+		assert.Nil(t, resp)
+		assert.Equal(t, codes.FailedPrecondition, status.Code(err))
+		assert.ErrorContains(t, err, "does not support the configurable key mainLogLevel")
 	})
 
 	t.Run("should return Internal if the log level cannot be set", func(t *testing.T) {

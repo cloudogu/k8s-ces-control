@@ -6,11 +6,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
+	"time"
+
 	"github.com/cloudogu/k8s-ces-control/packages/doguinteraction"
 	"google.golang.org/protobuf/types/known/emptypb"
 	"google.golang.org/protobuf/types/known/timestamppb"
-	"strings"
-	"time"
 
 	pb "github.com/cloudogu/ces-control-api/generated/logging"
 	"github.com/cloudogu/k8s-ces-control/packages/stream"
@@ -105,6 +106,7 @@ func (s *loggingService) GetForDogu(request *pb.DoguLogMessageRequest, server pb
 
 // ApplyLogLevelWithRestart sets the log level for a specific dogu. Restarting the dogu, if needed, is up to
 // the dogu interactor.
+// FailedPrecondition is returned if the dogu does not support setting the log level.
 func (s *loggingService) ApplyLogLevelWithRestart(ctx context.Context, req *pb.LogLevelRequest) (res *emptypb.Empty, err error) {
 	doguName := req.DoguName
 
@@ -120,6 +122,10 @@ func (s *loggingService) ApplyLogLevelWithRestart(ctx context.Context, req *pb.L
 	}
 
 	if err = s.doguLogLevelSetter.SetLogLevel(ctx, doguName, lLevel); err != nil {
+		if errors.Is(err, doguinteraction.ErrLogLevelNotSupported) {
+			return nil, createInternalErrWithCtx(err, codes.FailedPrecondition)
+		}
+
 		return nil, createInternalErrWithCtx(err, codes.Internal)
 	}
 

@@ -4,15 +4,25 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	common "github.com/cloudogu/ces-commons-lib/dogu"
+	"github.com/cloudogu/dogu-lib/doguv3"
+	"github.com/cloudogu/k8s-dogu-lib/v3/api/v3beta1"
+	v3beta1ac "github.com/cloudogu/k8s-dogu-lib/v3/applyconfiguration/api/v3beta1"
 	"github.com/cloudogu/k8s-registry-lib/config"
 	"github.com/sirupsen/logrus"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
-const v2LogLevelConfigKey = "logging/root"
+const (
+	v2LogLevelConfigKey      = "logging/root"
+	v3LogLevelMappedValueKey = "mainLogLevel"
+)
+
+// ErrLogLevelNotSupported reports that the log level of a dogu cannot be set, e.g. because a V3 dogu does not support it.
+var ErrLogLevelNotSupported = errors.New("log level not supported")
 
 func logLevelNotFoundError(err error) error {
 	return fmt.Errorf("could not get current log level: %w", err)
@@ -65,7 +75,8 @@ func parseLogLevel(sLevel string) (LogLevel, error) {
 
 // GetLogLevel returns the log level currently set for the given dogu.
 //
-// For a V3 dogu, LevelUnknown is returned.
+// For a V3 dogu, the log level is read from the Mapped Value mainLogLevel, ignoring case.
+// If it is not set or invalid, LevelUnknown is returned without an error.
 //
 // For a v2 dogu, the log level is read from the dogu config. If the dogu config has no log level, the default of the
 // dogu.json is used. If neither is set or the value is invalid, LevelError is returned without an error.
@@ -78,16 +89,81 @@ func (d *Interactor) GetLogLevel(ctx context.Context, doguName string) (LogLevel
 	}
 
 	if dogu.IsV3() {
-		return LevelUnknown, nil
+		return v3LogLevel(dogu), nil
 	}
 
 	_, level, err := d.readLogLevel(ctx, doguName)
 	return level, err
 }
 
-// SetLogLevel sets the log level of the given dogu and restarts the dogu if the log level changed and the dogu is not stopped.
-// It does not wait for the restart to take effect.
+func v3LogLevel(dogu *v3beta1.Dogu) LogLevel {
+	levelStr, ok := dogu.Spec.MappedValues[v3LogLevelMappedValueKey]
+	if !ok {
+		return LevelUnknown
+	}
+
+	level, err := parseLogLevel(levelStr)
+	if err != nil {
+		logrus.Warnf("invalid log level set for V3 dogu %s in mapped value %s: %s", dogu.Spec.Name, v3LogLevelMappedValueKey, levelStr)
+		return LevelUnknown
+	}
+
+	return level
+}
+
+// SetLogLevel sets the log level of the given dogu. It does not wait for the change to take effect.
+//
+// For a V3 dogu, the Mapped Value mainLogLevel is set.
+// k8s-ces-control does not restart a V3 dogu.
+//
+// For a v2 dogu, the log level is written into the dogu config and the dogu is restarted if the log level changed
+// and the dogu is not stopped.
 func (d *Interactor) SetLogLevel(ctx context.Context, doguName string, level LogLevel) error {
+	dogu, err := d.doguClient.Get(ctx, doguName, metav1.GetOptions{})
+	if err != nil {
+		return fmt.Errorf("unable to set log level: could not get dogu %s: %w", doguName, err)
+	}
+
+	if dogu.IsV3() {
+		return d.setV3LogLevel(ctx, dogu, level)
+	}
+
+	return d.setV2LogLevel(ctx, dogu, level)
+}
+
+func (d *Interactor) setV3LogLevel(ctx context.Context, dogu *v3beta1.Dogu, level LogLevel) error {
+	doguName := dogu.Spec.Name
+	if err := checkV3LogLevelSupported(dogu); err != nil {
+		return err
+	}
+
+	mappedValue := map[string]string{v3LogLevelMappedValueKey: strings.ToLower(level.String())}
+	doguApplyConfig := v3beta1ac.Dogu(doguName, d.namespace).WithSpec(v3beta1ac.DoguSpec().WithMappedValues(mappedValue))
+	if _, err := d.doguClient.Apply(ctx, doguApplyConfig, metav1.ApplyOptions{FieldManager: fieldManager, Force: true}); err != nil {
+		return fmt.Errorf("unable to set log level of V3 dogu %s: %w", doguName, err)
+	}
+
+	logrus.Debugf("applied new log level %s for V3 dogu %s", level, doguName)
+	return nil
+}
+
+// checkV3LogLevelSupported returns ErrLogLevelNotSupported if the V3 dogu has no valid Dogu Descriptor or does not
+// declare mainLogLevel in its ConfigurableKeys.
+func checkV3LogLevelSupported(dogu *v3beta1.Dogu) error {
+	descriptor, err := doguv3.Parse(dogu.Status.Descriptor)
+	if err != nil {
+		return fmt.Errorf("%w: V3 dogu %s has no valid dogu descriptor, it may not be ready yet: %w", ErrLogLevelNotSupported, dogu.Spec.Name, err)
+	}
+
+	if !slices.Contains(descriptor.ConfigurableKeys, v3LogLevelMappedValueKey) {
+		return fmt.Errorf("%w: V3 dogu %s does not support the configurable key %s", ErrLogLevelNotSupported, dogu.Spec.Name, v3LogLevelMappedValueKey)
+	}
+
+	return nil
+}
+
+func (d *Interactor) setV2LogLevel(ctx context.Context, dogu *v3beta1.Dogu, level LogLevel) error {
+	doguName := dogu.Spec.Name
 	changed, err := d.writeLogLevel(ctx, doguName, level)
 	if err != nil {
 		return fmt.Errorf("unable to set log level: %w", err)
@@ -96,10 +172,6 @@ func (d *Interactor) SetLogLevel(ctx context.Context, doguName string, level Log
 		return nil
 	}
 
-	dogu, err := d.doguClient.Get(ctx, doguName, metav1.GetOptions{})
-	if err != nil {
-		return fmt.Errorf("unable to set log level: could not get dogu to check status: %w", err)
-	}
 	if dogu.Spec.Stopped {
 		logrus.Debugf("dogu %s is stopped, no restart needed for log level change", doguName)
 		return nil
