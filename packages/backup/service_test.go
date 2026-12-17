@@ -237,6 +237,23 @@ func Test_CreateRestore_withoutBlueprint(t *testing.T) {
 	})
 }
 
+func Test_CreateRestore_unknownBackupIsNotFound(t *testing.T) {
+	testCtx := t.Context()
+	backupClientMock := newMockBackupInterface(t)
+	backupClientMock.EXPECT().Get(testCtx, "backup-20261213-1030", metav1.GetOptions{}).
+		Return(nil, k8sErrors.NewNotFound(schema.GroupResource{Group: "k8s.cloudogu.com", Resource: "backups"}, "backup-20261213-1030"))
+	// mocks without expectations: no compatibility check and no restore for an unknown backup
+	sut := DefaultBackupService{
+		backupClient: backupClientMock, restoreClient: newMockRestoreInterface(t),
+		blueprintLister: newMockBlueprintLister(t), doguLister: newMockDoguLister(t),
+	}
+
+	_, err := sut.CreateRestore(testCtx, &backup.CreateRestoreRequest{BackupId: "backup-20261213-1030"})
+
+	assert.Equal(t, codes.NotFound, status.Code(err))
+	assert.Equal(t, "backup backup-20261213-1030 not found", status.Convert(err).Message())
+}
+
 func Test_CreateRestore_rejectsIncompatibleBackup(t *testing.T) {
 	testCtx := t.Context()
 	backupClientMock := newMockBackupInterface(t)
@@ -838,6 +855,18 @@ func Test_deleteBackups(t *testing.T) {
 		_, err := sut.DeleteBackup(testCtx, &backup.DeleteBackupRequest{Name: "backup_one"})
 		// then
 		require.ErrorIs(t, err, assert.AnError)
+	})
+	t.Run("should return NotFound for an unknown backup", func(t *testing.T) {
+		testCtx := t.Context()
+		backupClientMock := newMockBackupInterface(t)
+		backupClientMock.EXPECT().Delete(testCtx, "backup_one", metav1.DeleteOptions{}).
+			Return(k8sErrors.NewNotFound(schema.GroupResource{Group: "k8s.cloudogu.com", Resource: "backups"}, "backup_one"))
+		sut := DefaultBackupService{backupClient: backupClientMock}
+
+		_, err := sut.DeleteBackup(testCtx, &backup.DeleteBackupRequest{Name: "backup_one"})
+
+		assert.Equal(t, codes.NotFound, status.Code(err))
+		assert.Equal(t, "backup backup_one not found", status.Convert(err).Message())
 	})
 }
 
