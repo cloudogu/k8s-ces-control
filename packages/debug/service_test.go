@@ -1,12 +1,12 @@
 package debug
 
 import (
+	"context"
 	"testing"
 	"time"
 
 	"github.com/cloudogu/ces-control-api/generated/maintenance"
 	debugModeV1 "github.com/cloudogu/k8s-debug-mode-cr-lib/api/v1"
-	"github.com/cloudogu/k8s-registry-lib/repository"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
@@ -15,22 +15,15 @@ import (
 	"k8s.io/apimachinery/pkg/runtime/schema"
 )
 
+var testCtx = context.TODO()
+
 func TestNewdefaultDebugModeService(t *testing.T) {
 	t.Run("success", func(t *testing.T) {
 		// given
 		debugModeClientMock := newMockDebugModeInterface(t)
 
-		doguDescriptionGetterMock := newMockDoguDescriptorGetter(t)
-
-		doguInterActorMock := newMockDoguInterActor(t)
-		clientSetMock := newMockClusterClientSet(t)
-		coreV1Mock := newMockCoreV1Interface(t)
-		clientSetMock.EXPECT().CoreV1().Return(coreV1Mock)
-		configMapClientMock := newMockConfigMapInterface(t)
-		coreV1Mock.EXPECT().ConfigMaps(testNamespace).Return(configMapClientMock)
-
 		// when
-		service := NewDebugModeService(debugModeClientMock, doguInterActorMock, repository.DoguConfigRepository{}, doguDescriptionGetterMock, clientSetMock, testNamespace)
+		service := NewDebugModeService(debugModeClientMock)
 
 		// then
 		require.NotNil(t, service)
@@ -41,9 +34,7 @@ func Test_defaultDebugModeService_Disable(t *testing.T) {
 	t.Run("success", func(t *testing.T) {
 		// given
 		debugModeClientMock := newMockDebugModeInterface(t)
-		doguInterActorMock := newMockDoguInterActor(t)
-		debugModeRegistryMock := newMockDebugModeRegistry(t)
-		sut := defaultDebugModeService{debugModeClient: debugModeClientMock, debugModeRegistry: debugModeRegistryMock, doguInterActor: doguInterActorMock}
+		sut := defaultDebugModeService{debugModeClient: debugModeClientMock}
 
 		debugMode := &debugModeV1.DebugMode{}
 		debugModeClientMock.EXPECT().Get(testCtx, "debug-mode", metav1.GetOptions{}).Return(debugMode, nil)
@@ -78,15 +69,12 @@ func Test_defaultDebugModeService_Enable(t *testing.T) {
 	t.Run("success", func(t *testing.T) {
 		// given
 		debugModeClientMock := newMockDebugModeInterface(t)
-		doguInterActorMock := newMockDoguInterActor(t)
-
-		debugModeRegistryMock := newMockDebugModeRegistry(t)
 
 		debugMode := &debugModeV1.DebugMode{}
 		debugModeClientMock.EXPECT().Get(testCtx, "debug-mode", metav1.GetOptions{}).Return(debugMode, nil)
 		debugModeClientMock.EXPECT().Update(testCtx, debugMode, metav1.UpdateOptions{}).Return(debugMode, nil)
 
-		sut := defaultDebugModeService{debugModeClient: debugModeClientMock, debugModeRegistry: debugModeRegistryMock, doguInterActor: doguInterActorMock}
+		sut := defaultDebugModeService{debugModeClient: debugModeClientMock}
 
 		// when
 		_, err := sut.Enable(testCtx, &maintenance.ToggleDebugModeRequest{WithMaintenanceMode: true, Timer: 15})
@@ -98,14 +86,11 @@ func Test_defaultDebugModeService_Enable(t *testing.T) {
 	t.Run("should return and do not call update if the debug mode is not existent before", func(t *testing.T) {
 		// given
 		debugModeClientMock := newMockDebugModeInterface(t)
-		doguInterActorMock := newMockDoguInterActor(t)
-
-		debugModeRegistryMock := newMockDebugModeRegistry(t)
 
 		debugModeClientMock.EXPECT().Get(testCtx, "debug-mode", metav1.GetOptions{}).Return(nil, errors.NewNotFound(schema.GroupResource{}, "debug-mode"))
 		debugModeClientMock.EXPECT().Create(testCtx, mock.Anything, metav1.CreateOptions{}).Return(nil, nil)
 
-		sut := defaultDebugModeService{debugModeClient: debugModeClientMock, debugModeRegistry: debugModeRegistryMock, doguInterActor: doguInterActorMock}
+		sut := defaultDebugModeService{debugModeClient: debugModeClientMock}
 
 		// when
 		_, err := sut.Enable(testCtx, &maintenance.ToggleDebugModeRequest{WithMaintenanceMode: true, Timer: 15})
