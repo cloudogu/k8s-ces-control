@@ -106,7 +106,9 @@ func v3Dogu(doguCR *v3beta1.Dogu) Dogu {
 		return dogu
 	}
 
-	dogu.DisplayName = descriptor.DisplayName
+	if descriptor.DisplayName != "" {
+		dogu.DisplayName = descriptor.DisplayName
+	}
 	dogu.Description = descriptor.Description
 	dogu.Tags = withWarpTag(descriptor.Tags)
 	if len(descriptor.Categories) > 0 {

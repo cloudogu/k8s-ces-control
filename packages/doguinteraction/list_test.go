@@ -189,6 +189,24 @@ func TestInteractor_List(t *testing.T) {
 		}, dogus)
 	})
 
+	t.Run("should use the name as display name of a V3 dogu whose descriptor has no display name", func(t *testing.T) {
+		// given
+		doguClientMock := newMockDoguClient(t)
+		doguClientMock.EXPECT().List(testCtx, metav1.ListOptions{}).Return(&v3beta1.DoguList{Items: []v3beta1.Dogu{
+			v3DoguCR("nexus", "1.0.0", "1.0.0", `{"Name": "nexus", "DisplayName": "", "Description": "Repository Manager", "Categories": ["Development Apps"]}`),
+		}}, nil)
+		sut := &Interactor{doguClient: doguClientMock}
+
+		// when
+		dogus, err := sut.List(testCtx)
+
+		// then
+		require.NoError(t, err)
+		assert.Equal(t, []Dogu{
+			{Name: "nexus", DisplayName: "nexus", Description: "Repository Manager", Version: "1.0.0", Tags: []string{"warp"}, Category: "Development Apps", DoguApiVersion: DoguApiVersionV3, HasMetadata: true},
+		}, dogus)
+	})
+
 	t.Run("should return error if the dogu CRs cannot be listed", func(t *testing.T) {
 		// given
 		doguClientMock := newMockDoguClient(t)
