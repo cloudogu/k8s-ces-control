@@ -7,8 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 ### Added
-- [#117] Backups and restores are handled unit-based: outcome (incl. partially succeeded), coverage, legacy marker,
-  units with their states, restore id, restore coverage and restore end time added; see `docs/operations/backup_en.md`
+- [#117] Backups and restores are handled unit-based: outcome (incl. partially succeeded), backup coverage, legacy
+  marker, units with their states, restore id, restore coverage, backup coverage of the restored backup and restore
+  end time added; see `docs/operations/backup_en.md`
 - [#117] Restores can be limited to a selection of units
 - [#117] `LastSuccessful` returns the newest succeeded full or legacy backup, `NotFound` if there is none
 - [#119] Support for V3 Dogus in the dogu administration (list, start/stop/restart, Log Level via `mainLogLevel`)

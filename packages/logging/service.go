@@ -28,6 +28,8 @@ type doguLogMessagesServer interface {
 	pb.DoguLogMessages_GetForDoguServer
 }
 
+//nolint:unused
+//goland:noinspection GoUnusedType
 type doguLogMessagesQueryServer interface {
 	pb.DoguLogMessages_QueryForDoguServer
 }
