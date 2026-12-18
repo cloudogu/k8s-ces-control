@@ -19,7 +19,7 @@ func mapBackup(backup *v1.Backup, incompatibilityReasons []string) *pbBackup.Bac
 		Restorable:             compatible && outcome == pbBackup.Outcome_OUTCOME_SUCCEEDED, //nolint:staticcheck // deprecated, still read by the old Admin-Dogu
 		BlueprintId:            backupBlueprintID(backup),
 		Outcome:                outcome,
-		Coverage:               mapCoverage(backup.Status.BackupCoverage),
+		BackupCoverage:         mapCoverage(backup.Status.BackupCoverage),
 		Units:                  mapBackupUnits(&backup.Status.UnitsStatus),
 		Compatible:             compatible,
 		IncompatibilityReasons: incompatibilityReasons,
@@ -32,15 +32,16 @@ func mapBackup(backup *v1.Backup, incompatibilityReasons []string) *pbBackup.Bac
 
 func mapRestore(restore *v1.Restore) *pbBackup.RestoreResponse {
 	return &pbBackup.RestoreResponse{
-		BackupId:    restore.Spec.BackupName,
-		StartTime:   restore.CreationTimestamp.String(),
-		Success:     meta.IsStatusConditionTrue(restore.Status.Conditions, v1.ConditionSucceeded), //nolint:staticcheck // deprecated, still read by the old Admin-Dogu
-		BlueprintId: restore.Status.BlueprintID,
-		Id:          restore.Name,
-		Outcome:     outcomeFromUnits(restore.Status.Conditions, restore.Status.Units()),
-		Units:       mapRestoreUnits(&restore.Status.UnitsStatus),
-		Coverage:    mapCoverage(restore.Status.RestoreCoverage),
-		EndTime:     restoreEndTime(&restore.Status),
+		BackupId:        restore.Spec.BackupName,
+		StartTime:       restore.CreationTimestamp.String(),
+		Success:         meta.IsStatusConditionTrue(restore.Status.Conditions, v1.ConditionSucceeded), //nolint:staticcheck // deprecated, still read by the old Admin-Dogu
+		BlueprintId:     restore.Status.BlueprintID,
+		Id:              restore.Name,
+		Outcome:         outcomeFromUnits(restore.Status.Conditions, restore.Status.Units()),
+		Units:           mapRestoreUnits(&restore.Status.UnitsStatus),
+		RestoreCoverage: mapCoverage(restore.Status.RestoreCoverage),
+		BackupCoverage:  mapCoverage(restore.Status.BackupCoverage),
+		EndTime:         restoreEndTime(&restore.Status),
 	}
 }
 
@@ -54,7 +55,7 @@ func isLegacy(backup *v1.Backup) bool {
 
 func applyLegacyFields(response *pbBackup.BackupResponse) {
 	response.Legacy = true
-	response.Coverage = pbBackup.Coverage_COVERAGE_FULL
+	response.BackupCoverage = pbBackup.Coverage_COVERAGE_FULL
 }
 
 // backupBlueprintID falls back to the annotation for backups of the old operator, which have no status.blueprintId.
@@ -112,14 +113,13 @@ func mapCoverage(coverage v1.Coverage) pbBackup.Coverage {
 
 // unit holds the fields shared by BackupUnit and RestoreUnit.
 type unit struct {
-	unitType    pbBackup.UnitType
-	doguName    string
-	doguVersion string
-	state       pbBackup.UnitState
-	reason      string
-	message     string
-	v2Dogus     []*pbBackup.DoguVersion
-	components  []*pbBackup.ComponentVersion
+	unitType   pbBackup.UnitType
+	dogu       *pbBackup.DoguVersion
+	state      pbBackup.UnitState
+	reason     string
+	message    string
+	v2Dogus    []*pbBackup.DoguVersion
+	components []*pbBackup.ComponentVersion
 }
 
 // mapUnits maps the units of a backup or restore in the order of UnitsStatus.Units.
@@ -131,14 +131,13 @@ func mapUnits(status *v1.UnitsStatus) []unit {
 	if status.V2Dogus != nil {
 		u := newUnit(pbBackup.UnitType_UNIT_TYPE_DOGU_V2, status.V2Dogus.UnitStatus)
 		for _, dogu := range status.V2Dogus.Dogus {
-			u.v2Dogus = append(u.v2Dogus, &pbBackup.DoguVersion{Name: dogu.Name, Version: dogu.Version})
+			u.v2Dogus = append(u.v2Dogus, mapDoguVersion(dogu))
 		}
 		units = append(units, u)
 	}
 	for _, dogu := range status.Dogus {
 		u := newUnit(pbBackup.UnitType_UNIT_TYPE_DOGU, dogu.UnitStatus)
-		u.doguName = dogu.Name
-		u.doguVersion = dogu.Version
+		u.dogu = mapDoguVersion(dogu.DoguVersion)
 		units = append(units, u)
 	}
 	if status.Components != nil {
@@ -151,18 +150,21 @@ func mapUnits(status *v1.UnitsStatus) []unit {
 	return units
 }
 
+func mapDoguVersion(dogu v1.DoguVersion) *pbBackup.DoguVersion {
+	return &pbBackup.DoguVersion{Name: dogu.Name, Version: dogu.Version}
+}
+
 func mapBackupUnits(status *v1.UnitsStatus) []*pbBackup.BackupUnit {
 	var backupUnits []*pbBackup.BackupUnit
 	for _, u := range mapUnits(status) {
 		backupUnits = append(backupUnits, &pbBackup.BackupUnit{
-			Type:        u.unitType,
-			DoguName:    u.doguName,
-			DoguVersion: u.doguVersion,
-			State:       u.state,
-			Reason:      u.reason,
-			Message:     u.message,
-			V2Dogus:     u.v2Dogus,
-			Components:  u.components,
+			Type:       u.unitType,
+			Dogu:       u.dogu,
+			State:      u.state,
+			Reason:     u.reason,
+			Message:    u.message,
+			V2Dogus:    u.v2Dogus,
+			Components: u.components,
 		})
 	}
 	return backupUnits
@@ -172,14 +174,13 @@ func mapRestoreUnits(status *v1.UnitsStatus) []*pbBackup.RestoreUnit {
 	var restoreUnits []*pbBackup.RestoreUnit
 	for _, u := range mapUnits(status) {
 		restoreUnits = append(restoreUnits, &pbBackup.RestoreUnit{
-			Type:        u.unitType,
-			DoguName:    u.doguName,
-			DoguVersion: u.doguVersion,
-			State:       u.state,
-			Reason:      u.reason,
-			Message:     u.message,
-			V2Dogus:     u.v2Dogus,
-			Components:  u.components,
+			Type:       u.unitType,
+			Dogu:       u.dogu,
+			State:      u.state,
+			Reason:     u.reason,
+			Message:    u.message,
+			V2Dogus:    u.v2Dogus,
+			Components: u.components,
 		})
 	}
 	return restoreUnits

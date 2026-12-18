@@ -52,6 +52,9 @@ func NewBackupService(backupClient backupInterface, restoreClient restoreInterfa
 
 func (s *DefaultBackupService) DeleteBackup(ctx context.Context, req *pbBackup.DeleteBackupRequest) (*pbBackup.DeleteBackupResponse, error) {
 	err := s.backupClient.Delete(ctx, req.Name, metav1.DeleteOptions{})
+	if k8sErrors.IsNotFound(err) {
+		return nil, status.Errorf(codes.NotFound, "backup %s not found", req.Name)
+	}
 	if err != nil {
 		return nil, fmt.Errorf("failed to delete backup: %w", err)
 	}
@@ -176,6 +179,9 @@ func (s *DefaultBackupService) systemBlueprintID(ctx context.Context) (string, e
 // CreateRestore creates a restore of the selected units (all without selection) if the selection is valid and the backup compatible.
 func (s *DefaultBackupService) CreateRestore(ctx context.Context, request *pbBackup.CreateRestoreRequest) (*pbBackup.CreateRestoreResponse, error) {
 	backup, err := s.backupClient.Get(ctx, request.BackupId, metav1.GetOptions{})
+	if k8sErrors.IsNotFound(err) {
+		return nil, status.Errorf(codes.NotFound, "backup %s not found", request.BackupId)
+	}
 	if err != nil {
 		return nil, fmt.Errorf("failed to get backup: %w", err)
 	}

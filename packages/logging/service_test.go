@@ -5,6 +5,10 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"io"
+	"testing"
+	"time"
+
 	common "github.com/cloudogu/ces-commons-lib/dogu"
 	pb "github.com/cloudogu/ces-control-api/generated/logging"
 	"github.com/cloudogu/cesapp-lib/core"
@@ -16,9 +20,6 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/timestamppb"
-	"io"
-	"testing"
-	"time"
 )
 
 func TestNewLoggingService(t *testing.T) {

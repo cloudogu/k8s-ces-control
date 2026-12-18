@@ -1,16 +1,11 @@
 package backup
 
 import (
-	"context"
 	"testing"
 
 	"github.com/cloudogu/ces-control-api/generated/backup"
 	backupV1 "github.com/cloudogu/k8s-backup-lib/api/v1"
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/mock"
-	"github.com/stretchr/testify/require"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
@@ -37,7 +32,7 @@ func testBackupStatus(withOptionalUnits bool) backupV1.BackupStatus {
 	return backupStatus
 }
 
-func Test_CreateRestore_selection(t *testing.T) {
+func Test_restoreSpec(t *testing.T) {
 	tests := []struct {
 		name              string
 		withOptionalUnits bool
@@ -85,86 +80,62 @@ func Test_CreateRestore_selection(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			testCtx := t.Context()
 			backupStatus := testBackupStatus(tt.withOptionalUnits)
-			backupStatus.BlueprintID = "bp"
-			backupClientMock := newMockBackupInterface(t)
-			backupClientMock.EXPECT().Get(testCtx, "backup-20261213-1030", metav1.GetOptions{}).Return(&backupV1.Backup{
-				Name: "backup-20261213-1030", Status: backupStatus,
-			}, nil)
-			lister := newMockBlueprintLister(t)
-			lister.EXPECT().List(testCtx, mock.Anything).Return(systemBlueprints("bp"), nil)
-			doguListerMock := newMockDoguLister(t)
-			doguListerMock.EXPECT().List(testCtx, metav1.ListOptions{}).Return(installedDogus(selectionCas, selectionLdap, selectionRedmine), nil)
-			var created *backupV1.Restore
-			restoreClientMock := newMockRestoreInterface(t)
-			restoreClientMock.EXPECT().Create(testCtx, mock.Anything, metav1.CreateOptions{}).
-				RunAndReturn(func(_ context.Context, restore *backupV1.Restore, _ metav1.CreateOptions) (*backupV1.Restore, error) {
-					created = restore
-					return restore, nil
-				})
-			sut := DefaultBackupService{backupClient: backupClientMock, restoreClient: restoreClientMock, blueprintLister: lister, doguLister: doguListerMock}
 
-			_, err := sut.CreateRestore(testCtx, &backup.CreateRestoreRequest{BackupId: "backup-20261213-1030", Selection: tt.selection})
+			got := restoreSpec("backup-20261213-1030", tt.selection, backupAvailableUnits(&backupStatus))
 
-			require.NoError(t, err)
-			require.NotNil(t, created)
-			assert.Equal(t, tt.want, created.Spec)
+			assert.Equal(t, tt.want, got)
 		})
 	}
 }
 
-func Test_CreateRestore_rejectsInvalidSelection(t *testing.T) {
+func Test_checkForInvalidSelections(t *testing.T) {
 	legacy := backupV1.BackupStatus{Conditions: []metav1.Condition{condition(backupV1.ConditionSucceeded, metav1.ConditionTrue)}}
 	tests := []struct {
 		name         string
 		backupStatus backupV1.BackupStatus
 		selection    *backup.UnitSelection
-		wantMessage  string
+		want         []string
 	}{
+		{
+			name:         "no selection",
+			backupStatus: testBackupStatus(true),
+		},
+		{
+			name:         "valid selection",
+			backupStatus: testBackupStatus(true),
+			selection:    &backup.UnitSelection{Dogus: []string{"ldap"}, Components: []string{"k8s-prometheus"}, GlobalConfig: true, V2Dogus: true},
+		},
 		{
 			name:         "empty selection",
 			backupStatus: testBackupStatus(true),
 			selection:    &backup.UnitSelection{},
-			wantMessage:  "invalid selection for backup backup-20261213-1030: selection is empty",
+			want:         []string{"selection is empty"},
 		},
 		{
 			name:         "unknown dogu and component are all listed",
 			backupStatus: testBackupStatus(true),
 			selection:    &backup.UnitSelection{Dogus: []string{"cas", "redmine"}, Components: []string{"k8s-loki", "k8s-velero"}},
-			wantMessage:  "invalid selection for backup backup-20261213-1030: dogu redmine: not in the backup; component k8s-velero: not in the backup",
+			want:         []string{"dogu redmine: not in the backup", "component k8s-velero: not in the backup"},
 		},
 		{
 			name:         "global config and V2 dogus selected, but not in backup",
 			backupStatus: testBackupStatus(false),
 			selection:    &backup.UnitSelection{GlobalConfig: true, V2Dogus: true},
-			wantMessage:  "invalid selection for backup backup-20261213-1030: global config: not in the backup; V2 dogus: not in the backup",
+			want:         []string{"global config: not in the backup", "V2 dogus: not in the backup"},
 		},
 		{
 			name:         "legacy backup",
 			backupStatus: legacy,
 			selection:    &backup.UnitSelection{Dogus: []string{"cas"}, GlobalConfig: true},
-			wantMessage:  "invalid selection for backup backup-20261213-1030: dogu cas: not in the backup; global config: not in the backup",
+			want:         []string{"dogu cas: not in the backup", "global config: not in the backup"},
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			testCtx := t.Context()
-			backupClientMock := newMockBackupInterface(t)
-			backupClientMock.EXPECT().Get(testCtx, "backup-20261213-1030", metav1.GetOptions{}).Return(&backupV1.Backup{
-				Name: "backup-20261213-1030", Status: tt.backupStatus,
-			}, nil)
-			// mocks without expectations: no compatibility check and no restore on an invalid selection
-			sut := DefaultBackupService{
-				backupClient: backupClientMock, restoreClient: newMockRestoreInterface(t),
-				blueprintLister: newMockBlueprintLister(t), doguLister: newMockDoguLister(t),
-			}
+			got := checkForInvalidSelections(tt.selection, backupAvailableUnits(&tt.backupStatus))
 
-			_, err := sut.CreateRestore(testCtx, &backup.CreateRestoreRequest{BackupId: "backup-20261213-1030", Selection: tt.selection})
-
-			require.Error(t, err)
-			assert.Equal(t, codes.InvalidArgument, status.Code(err))
-			assert.Equal(t, tt.wantMessage, status.Convert(err).Message())
+			assert.Equal(t, tt.want, got)
 		})
 	}
 }
