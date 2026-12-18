@@ -4,7 +4,7 @@ import (
 	"context"
 	"github.com/cloudogu/ces-control-api/generated/health"
 	"github.com/cloudogu/k8s-ces-control/packages/config"
-	doguv2 "github.com/cloudogu/k8s-dogu-lib/v2/api/v2"
+	doguv3 "github.com/cloudogu/k8s-dogu-lib/v3/api/v3beta1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -25,7 +25,36 @@ func TestNewDoguHealthService(t *testing.T) {
 	})
 }
 
+func doguWithHealthyCondition(status metav1.ConditionStatus, stopped bool) *doguv3.Dogu {
+	return &doguv3.Dogu{
+		Spec:   doguv3.DoguSpec{Stopped: stopped},
+		Status: doguv3.DoguStatus{Conditions: []metav1.Condition{{Type: doguv3.ConditionHealthy, Status: status}}},
+	}
+}
+
 func Test_server_GetByName(t *testing.T) {
+	for _, dogu := range []struct {
+		name string
+		dogu *doguv3.Dogu
+	}{
+		{"unknown healthy condition", doguWithHealthyCondition(metav1.ConditionUnknown, false)},
+		{"no healthy condition", &doguv3.Dogu{}},
+	} {
+		t.Run("should return unhealthy for dogu with "+dogu.name, func(t *testing.T) {
+			// given
+			clientMock := newMockDoguClient(t)
+			clientMock.EXPECT().Get(context.TODO(), "my-dogu", metav1.GetOptions{}).Return(dogu.dogu, nil)
+			sut := &server{client: clientMock}
+
+			// when
+			actual, err := sut.GetByName(context.TODO(), &health.DoguHealthRequest{DoguName: "my-dogu"})
+
+			// then
+			require.NoError(t, err)
+			assert.False(t, actual.Healthy)
+		})
+	}
+
 	t.Run("should fail for empty dogu name", func(t *testing.T) {
 		// given
 		request := &health.DoguHealthRequest{DoguName: ""}
@@ -75,7 +104,7 @@ func Test_server_GetByName(t *testing.T) {
 		request := &health.DoguHealthRequest{DoguName: "my-dogu"}
 		var replicas = new(int32)
 		*replicas = 1
-		unhealthyDogu := &doguv2.Dogu{Status: doguv2.DoguStatus{Health: doguv2.UnavailableHealthStatus}}
+		unhealthyDogu := doguWithHealthyCondition(metav1.ConditionFalse, false)
 		clientMock := newMockDoguClient(t)
 		clientMock.EXPECT().Get(context.TODO(), "my-dogu", metav1.GetOptions{}).Return(unhealthyDogu, nil)
 		sut := &server{client: clientMock}
@@ -110,7 +139,7 @@ func Test_server_GetByName(t *testing.T) {
 		request := &health.DoguHealthRequest{DoguName: "my-dogu"}
 		var replicas = new(int32)
 		*replicas = 1
-		healthyDogu := &doguv2.Dogu{Status: doguv2.DoguStatus{Health: doguv2.AvailableHealthStatus}}
+		healthyDogu := doguWithHealthyCondition(metav1.ConditionTrue, false)
 		clientMock := newMockDoguClient(t)
 		clientMock.EXPECT().Get(context.TODO(), "my-dogu", metav1.GetOptions{}).Return(healthyDogu, nil)
 		sut := &server{client: clientMock}
@@ -145,7 +174,7 @@ func Test_server_GetByNames(t *testing.T) {
 		request := &health.DoguHealthListRequest{Dogus: []string{"will-fail", "will-succeed"}}
 		var replicas = new(int32)
 		*replicas = 1
-		healthyDogu := &doguv2.Dogu{Status: doguv2.DoguStatus{Health: doguv2.AvailableHealthStatus}}
+		healthyDogu := doguWithHealthyCondition(metav1.ConditionTrue, false)
 		clientMock := newMockDoguClient(t)
 		clientMock.EXPECT().Get(context.TODO(), "will-fail", metav1.GetOptions{}).Return(nil, assert.AnError)
 		clientMock.EXPECT().Get(context.TODO(), "will-succeed", metav1.GetOptions{}).Return(healthyDogu, nil)
@@ -231,8 +260,8 @@ func Test_server_GetByNames(t *testing.T) {
 		request := &health.DoguHealthListRequest{Dogus: []string{"healthy", "unhealthy"}}
 		var replicasHealthy = new(int32)
 		*replicasHealthy = 1
-		healthyDogu := &doguv2.Dogu{Status: doguv2.DoguStatus{Health: doguv2.AvailableHealthStatus}}
-		unhealthyDogu := &doguv2.Dogu{Status: doguv2.DoguStatus{Health: doguv2.UnavailableHealthStatus}, Spec: doguv2.DoguSpec{Stopped: true}}
+		healthyDogu := doguWithHealthyCondition(metav1.ConditionTrue, false)
+		unhealthyDogu := doguWithHealthyCondition(metav1.ConditionFalse, true)
 		clientMock := newMockDoguClient(t)
 		clientMock.EXPECT().Get(context.TODO(), "healthy", metav1.GetOptions{}).Return(healthyDogu, nil)
 		clientMock.EXPECT().Get(context.TODO(), "unhealthy", metav1.GetOptions{}).Return(unhealthyDogu, nil)
@@ -282,8 +311,8 @@ func Test_server_GetByNames(t *testing.T) {
 
 		request := &health.DoguHealthListRequest{Dogus: []string{"healthy1", "healthy2"}}
 
-		healthy1Dogu := &doguv2.Dogu{Status: doguv2.DoguStatus{Health: doguv2.AvailableHealthStatus}}
-		healthy2Dogu := &doguv2.Dogu{Status: doguv2.DoguStatus{Health: doguv2.AvailableHealthStatus}}
+		healthy1Dogu := doguWithHealthyCondition(metav1.ConditionTrue, false)
+		healthy2Dogu := doguWithHealthyCondition(metav1.ConditionTrue, false)
 
 		clientMock := newMockDoguClient(t)
 		clientMock.EXPECT().Get(context.TODO(), "healthy1", metav1.GetOptions{}).Return(healthy1Dogu, nil)
@@ -351,7 +380,7 @@ func Test_server_GetAll(t *testing.T) {
 		defer func() { config.CurrentNamespace = previousNamespaceVar }()
 		config.CurrentNamespace = "ecosystem"
 
-		doguList := &doguv2.DoguList{Items: []doguv2.Dogu{}}
+		doguList := &doguv3.DoguList{Items: []doguv3.Dogu{}}
 		clientMock := newMockDoguClient(t)
 		clientMock.EXPECT().List(context.TODO(), metav1.ListOptions{}).Return(doguList, nil)
 		sut := &server{client: clientMock}
@@ -373,10 +402,10 @@ func Test_server_GetAll(t *testing.T) {
 		defer func() { config.CurrentNamespace = previousNamespaceVar }()
 		config.CurrentNamespace = "ecosystem"
 
-		healthyDogu := &doguv2.Dogu{Status: doguv2.DoguStatus{Health: doguv2.AvailableHealthStatus}}
-		unhealthyDogu := &doguv2.Dogu{Status: doguv2.DoguStatus{Health: doguv2.UnavailableHealthStatus}}
+		healthyDogu := doguWithHealthyCondition(metav1.ConditionTrue, false)
+		unhealthyDogu := doguWithHealthyCondition(metav1.ConditionFalse, false)
 
-		doguList := &doguv2.DoguList{Items: []doguv2.Dogu{
+		doguList := &doguv3.DoguList{Items: []doguv3.Dogu{
 			{ObjectMeta: metav1.ObjectMeta{Name: "healthy"}},
 			{ObjectMeta: metav1.ObjectMeta{Name: "unhealthy"}},
 		}}
@@ -427,10 +456,10 @@ func Test_server_GetAll(t *testing.T) {
 		defer func() { config.CurrentNamespace = previousNamespaceVar }()
 		config.CurrentNamespace = "ecosystem"
 
-		healthy1Dogu := &doguv2.Dogu{Status: doguv2.DoguStatus{Health: doguv2.AvailableHealthStatus}}
-		healthy2Dogu := &doguv2.Dogu{Status: doguv2.DoguStatus{Health: doguv2.AvailableHealthStatus}}
+		healthy1Dogu := doguWithHealthyCondition(metav1.ConditionTrue, false)
+		healthy2Dogu := doguWithHealthyCondition(metav1.ConditionTrue, false)
 
-		doguList := &doguv2.DoguList{Items: []doguv2.Dogu{
+		doguList := &doguv3.DoguList{Items: []doguv3.Dogu{
 			{ObjectMeta: metav1.ObjectMeta{Name: "healthy1"}},
 			{ObjectMeta: metav1.ObjectMeta{Name: "healthy2"}},
 		}}

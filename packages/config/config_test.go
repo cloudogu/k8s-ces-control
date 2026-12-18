@@ -1,12 +1,10 @@
 package config
 
 import (
-	v2 "github.com/cloudogu/k8s-dogu-lib/v2/api/v2"
 	"os"
 	"strings"
 	"testing"
 
-	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/client-go/rest"
 	"k8s.io/client-go/tools/clientcmd/api"
 	ctrl "sigs.k8s.io/controller-runtime"
@@ -325,33 +323,6 @@ func TestCreateClusterClient(t *testing.T) {
 		assert.Nil(t, actual)
 		assert.ErrorContains(t, err, "failed to create kubernetes client")
 	})
-	t.Run("should fail to create kubernetes client", func(t *testing.T) {
-		// given
-		originalConfigFunc := ctrl.GetConfig
-		defer func() { ctrl.GetConfig = originalConfigFunc }()
-
-		dummyConfigFunc := func() (*rest.Config, error) {
-			return &rest.Config{}, nil
-		}
-		ctrl.GetConfig = dummyConfigFunc
-
-		originalAddSchemeFunc := v2.AddToScheme
-		defer func() { v2.AddToScheme = originalAddSchemeFunc }()
-
-		failingAddSchemeFunc := func(s *runtime.Scheme) error {
-			return assert.AnError
-		}
-		v2.AddToScheme = failingAddSchemeFunc
-
-		// when
-		actual, err := CreateClusterClient()
-
-		// then
-		require.Error(t, err)
-		assert.Nil(t, actual)
-		assert.ErrorIs(t, err, assert.AnError)
-		assert.ErrorContains(t, err, "failed to create dogu client")
-	})
 	t.Run("should succeed", func(t *testing.T) {
 		// given
 		originalConfigFunc := ctrl.GetConfig
@@ -368,7 +339,8 @@ func TestCreateClusterClient(t *testing.T) {
 		// then
 		require.NoError(t, err)
 		assert.NotNil(t, actual)
-		assert.NotNil(t, actual.EcoSystemV2Interface)
+		assert.NotNil(t, actual.DogusGetter)
+		assert.NotNil(t, actual.DoguRestartsGetter)
 		assert.NotNil(t, actual.Interface)
 		assert.NotNil(t, actual.BlueprintLister)
 	})

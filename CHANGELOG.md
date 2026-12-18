@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   end time added; see `docs/operations/backup_en.md`
 - [#117] Restores can be limited to a selection of units
 - [#117] `LastSuccessful` returns the newest succeeded full or legacy backup, `NotFound` if there is none
+- [#119] Support for V3 Dogus in the dogu administration (list, start/stop/restart, Log Level via `mainLogLevel`)
 
 ### Changed
 - [#117] Backup `status` and restore `success` are derived from conditions and unit states instead of `status.status`
@@ -19,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - [#117] Backup compatibility checks the installed Dogu resources instead of the blueprint's dogu list; `restorable`
   means compatible and succeeded
 - [#117] Update k8s-backup-lib to unreleased b7f405b, k8s-component-lib to v1.15.0, ces-control-api, k8s libs, makefiles and Go to 1.27.5
+- [#119] Switch to k8s-dogu-lib v3; requires a Dogu CRD with `v3beta1` and the Dogu operator's conversion webhook
 
 ### Removed
 - [#119] Legacy ConfigMap based debug mode (`debug-mode-registry`) including its watcher; the debug mode is

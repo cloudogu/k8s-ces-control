@@ -7,11 +7,12 @@ require (
 	github.com/cloudogu/ces-commons-lib v0.3.0
 	github.com/cloudogu/ces-control-api v1.6.1-0.20261217131542-d8bb966a0da3
 	github.com/cloudogu/cesapp-lib v0.19.0
+	github.com/cloudogu/dogu-lib v1.3.0
 	github.com/cloudogu/k8s-backup-lib v1.6.1-0.20261215134755-b7f405bcfd76
 	github.com/cloudogu/k8s-blueprint-lib/v3 v3.2.0
 	github.com/cloudogu/k8s-component-lib v1.15.0
 	github.com/cloudogu/k8s-debug-mode-cr-lib v1.1.0
-	github.com/cloudogu/k8s-dogu-lib/v2 v2.13.0
+	github.com/cloudogu/k8s-dogu-lib/v3 v3.8.0
 	github.com/cloudogu/k8s-registry-lib v1.0.0
 	github.com/cloudogu/k8s-support-archive-lib v1.0.0
 	github.com/hashicorp/go-multierror v1.1.1
@@ -79,6 +80,7 @@ require (
 	github.com/xrash/smetrics v0.0.0-20261013231157-39c47d93efba // indirect
 	go.yaml.in/yaml/v2 v2.4.5 // indirect
 	go.yaml.in/yaml/v3 v3.0.6 // indirect
+	golang.org/x/mod v0.43.0 // indirect
 	golang.org/x/net v0.65.0 // indirect
 	golang.org/x/oauth2 v0.38.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
