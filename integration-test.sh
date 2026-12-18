@@ -1,6 +1,6 @@
 #!/bin/bash
 set -eEuo pipefail
-trap '__error_handing__ $? $LINENO' ERR
+trap '__error_handling__ $? $LINENO' ERR
 
 # This file is responsible to test the k8s-ces-control feature in integration with the whole cluster.
 # To run this script a local cluster is needed.
