@@ -20,6 +20,8 @@ github.com/cloudogu/ces-commons-lib v0.3.0 h1:HPf18pTLHGmAZpJb/H6pBrqxKcAUH6KhFr
 github.com/cloudogu/ces-commons-lib v0.3.0/go.mod h1:4rvR2RTDDaz5a6OZ1fW27G0MOnl5I3ackeiHxt4gn3o=
 github.com/cloudogu/ces-control-api v1.6.1-0.20261218112158-39d60b60de56 h1:enmO+3uXxraqXoT6XCH23HIadlVOrhT+IEyyMUFmI7A=
 github.com/cloudogu/ces-control-api v1.6.1-0.20261218112158-39d60b60de56/go.mod h1:4kKlQppOuNVka0R7Ce+7KBv75c4xgxKOkJTJVXsa6Gs=
+github.com/cloudogu/ces-control-api v1.11.0 h1:vESSNSSttJSW54ONMbtanFzmxhRfZOsu7CyyaKHa32U=
+github.com/cloudogu/ces-control-api v1.11.0/go.mod h1:4kKlQppOuNVka0R7Ce+7KBv75c4xgxKOkJTJVXsa6Gs=
 github.com/cloudogu/cesapp-lib v0.19.0 h1:I3sHP2sfXRQZx0k+tRj235XFpRVQh7aKStpqOWyzxQA=
 github.com/cloudogu/cesapp-lib v0.19.0/go.mod h1:Z8Z96gdqTuVs5RzqMgF1d52c2qAIzQxaVFMwuYHIeiU=
 github.com/cloudogu/k8s-backup-lib v1.6.1-0.20261215134755-b7f405bcfd76 h1:KrSw2+js/+u0EHoySTeyzfRodkX4ApUY9vb7kAXwtt0=
