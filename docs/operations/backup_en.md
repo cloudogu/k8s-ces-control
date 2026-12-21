@@ -49,10 +49,11 @@ or legacy, mapped as in `AllBackups`. `NOT_FOUND` if there is none.
 Without `selection` the whole backup is restored, with it only the picked `dogus`, `components`, `global_config` and
 `v2_dogus`. Legacy backups have no units and can only be restored whole.
 
-1. Empty selection or a picked unit missing in the backup: `INVALID_ARGUMENT`.
-2. Without selection a backup that is not `COMPATIBILITY_COMPATIBLE`, with selection a picked incompatible unit:
+1. A backup that is being deleted or still in progress: `FAILED_PRECONDITION`.
+2. Empty selection or a picked unit missing in the backup: `INVALID_ARGUMENT`.
+3. Without selection a backup that is not `COMPATIBILITY_COMPATIBLE`, with selection a picked incompatible unit:
    `FAILED_PRECONDITION`.
-3. Otherwise a Restore `restore-YYYYMMDD-HHMMSS` is created. Unpicked dogus and components go to
+4. Otherwise a Restore `restore-YYYYMMDD-HHMMSS` is created. Unpicked dogus and components go to
    `spec.excludedDogus` / `spec.excludedComponents`, unpicked global config and V2 dogus to
    `spec.options.ignoreGlobalConfig` / `ignoreV2Dogus`.
 

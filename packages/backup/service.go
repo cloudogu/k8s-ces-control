@@ -217,6 +217,12 @@ func (s *DefaultBackupService) CreateRestore(ctx context.Context, request *pbBac
 	if err != nil {
 		return nil, fmt.Errorf("failed to get backup: %w", err)
 	}
+	if isDeleting(backup) {
+		return nil, status.Errorf(codes.FailedPrecondition, "backup %s is being deleted", request.BackupId)
+	}
+	if backupOutcome(backup) == pbBackup.Outcome_OUTCOME_IN_PROGRESS {
+		return nil, status.Errorf(codes.FailedPrecondition, "backup %s is still in progress", request.BackupId)
+	}
 
 	available := backupAvailableUnits(&backup.Status)
 	invalidSelections := checkForInvalidSelections(request.Selection, available)

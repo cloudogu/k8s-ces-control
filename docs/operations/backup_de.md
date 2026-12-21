@@ -51,10 +51,11 @@ Das neueste Backup nach `status.completionTimestamp`, das nicht gerade gelöscht
 Ohne `selection` wird das ganze Backup wiederhergestellt, mit ihr nur die ausgewählten `dogus`, `components`,
 `global_config` und `v2_dogus`. Legacy-Backups haben keine Units und lassen sich nur als Ganzes wiederherstellen.
 
-1. Eine leere Auswahl oder eine ausgewählte Unit, die das Backup nicht enthält: `INVALID_ARGUMENT`.
-2. Ein Backup ohne Auswahl, das nicht `COMPATIBILITY_COMPATIBLE` ist, oder mit Auswahl und eine ausgewählte Unit ist inkompatibel:
+1. Ein Backup, das gerade gelöscht wird oder noch läuft: `FAILED_PRECONDITION`.
+2. Eine leere Auswahl oder eine ausgewählte Unit, die das Backup nicht enthält: `INVALID_ARGUMENT`.
+3. Ein Backup ohne Auswahl, das nicht `COMPATIBILITY_COMPATIBLE` ist, oder mit Auswahl und eine ausgewählte Unit ist inkompatibel:
    `FAILED_PRECONDITION`.
-3. Sonst wird ein Restore `restore-YYYYMMDD-HHMMSS` angelegt. Nicht ausgewählte Dogus und Komponenten landen in
+4. Sonst wird ein Restore `restore-YYYYMMDD-HHMMSS` angelegt. Nicht ausgewählte Dogus und Komponenten landen in
    `spec.excludedDogus` / `spec.excludedComponents`, nicht ausgewählte globale Konfiguration und V2-Dogus in
    `spec.options.ignoreGlobalConfig` / `ignoreV2Dogus`.
 

@@ -232,7 +232,8 @@ func Test_CreateRestore_withoutBlueprint(t *testing.T) {
 			testCtx := t.Context()
 			backupClientMock := newMockBackupInterface(t)
 			backupClientMock.EXPECT().Get(testCtx, "backup-20261213-1030", metav1.GetOptions{}).Return(&backupV1.Backup{
-				Name: "backup-20261213-1030",
+				Name:   "backup-20261213-1030",
+				Status: backupV1.BackupStatus{Conditions: []metav1.Condition{condition(backupV1.ConditionSucceeded, metav1.ConditionTrue)}},
 			}, nil)
 			lister := newMockBlueprintLister(t)
 			lister.EXPECT().List(testCtx, mock.Anything).Return(tt.result, tt.err)
@@ -264,6 +265,53 @@ func Test_CreateRestore_unknownBackupIsNotFound(t *testing.T) {
 
 	assert.Equal(t, codes.NotFound, status.Code(err))
 	assert.Equal(t, "backup backup-20261213-1030 not found", status.Convert(err).Message())
+}
+
+func Test_CreateRestore_rejectsDeletingOrRunningBackup(t *testing.T) {
+	now := metav1.Now()
+	succeeded := testBackupStatus(true)
+	tests := []struct {
+		name        string
+		backup      *backupV1.Backup
+		wantMessage string
+	}{
+		{
+			name:        "deletion timestamp",
+			backup:      &backupV1.Backup{Name: "backup-20261213-1030", DeletionTimestamp: &now, Status: succeeded},
+			wantMessage: "backup backup-20261213-1030 is being deleted",
+		},
+		{
+			name: "deleting condition",
+			backup: &backupV1.Backup{Name: "backup-20261213-1030", Status: backupV1.BackupStatus{
+				Conditions: append(succeeded.Conditions, condition(backupV1.ConditionDeleting, metav1.ConditionTrue)),
+			}},
+			wantMessage: "backup backup-20261213-1030 is being deleted",
+		},
+		{
+			name: "in progress",
+			backup: &backupV1.Backup{Name: "backup-20261213-1030", Status: backupV1.BackupStatus{
+				Conditions: []metav1.Condition{condition(backupV1.ConditionSucceeded, metav1.ConditionUnknown)},
+			}},
+			wantMessage: "backup backup-20261213-1030 is still in progress",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			testCtx := t.Context()
+			backupClientMock := newMockBackupInterface(t)
+			backupClientMock.EXPECT().Get(testCtx, "backup-20261213-1030", metav1.GetOptions{}).Return(tt.backup, nil)
+			// mocks without expectations: no compatibility check and no restore
+			sut := DefaultBackupService{
+				backupClient: backupClientMock, restoreClient: newMockRestoreInterface(t),
+				blueprintLister: newMockBlueprintLister(t), doguLister: newMockDoguLister(t),
+			}
+
+			_, err := sut.CreateRestore(testCtx, &backup.CreateRestoreRequest{BackupId: "backup-20261213-1030"})
+
+			assert.Equal(t, codes.FailedPrecondition, status.Code(err))
+			assert.Equal(t, tt.wantMessage, status.Convert(err).Message())
+		})
+	}
 }
 
 func Test_CreateRestore_partiallyCompatibleBackup(t *testing.T) {
@@ -471,7 +519,9 @@ func Test_CreateRestore_failsIfSystemStateIsUnreadable(t *testing.T) {
 		t.Run(failing.name, func(t *testing.T) {
 			testCtx := t.Context()
 			backupClientMock := newMockBackupInterface(t)
-			backupClientMock.EXPECT().Get(testCtx, "backup-20261213-1030", metav1.GetOptions{}).Return(&backupV1.Backup{}, nil)
+			backupClientMock.EXPECT().Get(testCtx, "backup-20261213-1030", metav1.GetOptions{}).Return(&backupV1.Backup{
+				Status: backupV1.BackupStatus{Conditions: []metav1.Condition{condition(backupV1.ConditionSucceeded, metav1.ConditionTrue)}},
+			}, nil)
 			// restore client without expectations: nothing is created
 			sut := DefaultBackupService{backupClient: backupClientMock, restoreClient: newMockRestoreInterface(t)}
 			for _, readable := range sources[:i] {
