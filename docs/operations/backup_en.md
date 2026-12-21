@@ -10,13 +10,13 @@ Backups being deleted (`Deleting=True` or `metadata.deletionTimestamp` set) are 
 
 `outcome` (first matching row) and `status`, which older clients read:
 
-| Backup                                    | `outcome`                     | `status`     |
-|-------------------------------------------|-------------------------------|--------------|
-| `Canceled=True`                           | `OUTCOME_CANCELED`            | `failed`     |
-| `Succeeded` missing or `Unknown`          | `OUTCOME_IN_PROGRESS`         | `inProgress` |
-| `Succeeded=True`                          | `OUTCOME_SUCCEEDED`           | `completed`  |
-| `Succeeded=False`, a unit succeeded       | `OUTCOME_PARTIALLY_SUCCEEDED` | `failed`     |
-| `Succeeded=False`, no unit succeeded      | `OUTCOME_FAILED`              | `failed`     |
+| Backup                               | `outcome`                     | `status`     |
+|--------------------------------------|-------------------------------|--------------|
+| `Canceled=True`                      | `OUTCOME_CANCELED`            | `failed`     |
+| `Succeeded` missing or `Unknown`     | `OUTCOME_IN_PROGRESS`         | `inProgress` |
+| `Succeeded=True`                     | `OUTCOME_SUCCEEDED`           | `completed`  |
+| `Succeeded=False`, a unit succeeded  | `OUTCOME_PARTIALLY_SUCCEEDED` | `failed`     |
+| `Succeeded=False`, no unit succeeded | `OUTCOME_FAILED`              | `failed`     |
 
 - `legacy`: no units and `Succeeded=True`, i.e. created before the operator recorded units. Always `COVERAGE_FULL`.
 - `backup_coverage`: `status.backupCoverage`; `COVERAGE_UNSPECIFIED` until the operator sets it.
@@ -25,19 +25,19 @@ Backups being deleted (`Deleting=True` or `metadata.deletionTimestamp` set) are 
 
 ### Compatibility check
 
-`compatible` means restoring the backup changes data only, no versions. The check covers the whole backup, regardless
-of its outcome or a restore's selection:
+A compatible unit can be restored without changing the system: no versions, no FQDN or domain. Each unit is checked
+regardless of its state:
 
-- Blueprint ID: the backup's equals the system's (display name of the first Blueprint; none without Blueprint or
-  Blueprint CRD). Two missing IDs match.
-- Dogus (not for legacy backups): every dogu of the backup, including the V2 dogus unit, is installed in the backed-up
-  version. Further installed dogus don't matter.
+- Dogu: installed in the backed-up version.
+- V2 dogus: every V2 dogu is installed in the backed-up version; one changed V2 dogu makes the whole unit incompatible.
+- Components: every component is installed (Component resource) in the backed-up version; one changed component makes
+  the whole unit incompatible, so none of its components can be picked.
+- Global config: the system's `fqdn` and `domain` equal the backed-up ones.
 
-`incompatibility_reasons` lists every finding, e.g. `dogu cas: installed 7.1.0-1, backup 7.0.0-1`. Restore resources
-created directly in the cluster are not checked.
+Further installed dogus and components don't matter. Unit backups ignore the blueprint ID.
 
-Clients offer a restore if the backup is `compatible` and `OUTCOME_SUCCEEDED` or `OUTCOME_PARTIALLY_SUCCEEDED`; units
-in `UNIT_STATE_SUCCEEDED` can be restored. `restorable` (deprecated) is `compatible` and `OUTCOME_SUCCEEDED`.
+Legacy backups have no units and are checked as a whole by blueprint ID only: the backup's equals the system's. Two
+missing IDs match.
 
 ## Last successful backup (`LastSuccessful`)
 
@@ -50,7 +50,8 @@ Without `selection` the whole backup is restored, with it only the picked `dogus
 `v2_dogus`. Legacy backups have no units and can only be restored whole.
 
 1. Empty selection or a picked unit missing in the backup: `INVALID_ARGUMENT`.
-2. Incompatible backup: `FAILED_PRECONDITION`.
+2. Without selection a backup that is not `COMPATIBILITY_COMPATIBLE`, with selection a picked incompatible unit:
+   `FAILED_PRECONDITION`.
 3. Otherwise a Restore `restore-YYYYMMDD-HHMMSS` is created. Unpicked dogus and components go to
    `spec.excludedDogus` / `spec.excludedComponents`, unpicked global config and V2 dogus to
    `spec.options.ignoreGlobalConfig` / `ignoreV2Dogus`.

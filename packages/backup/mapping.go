@@ -7,8 +7,8 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
-func mapBackup(backup *v1.Backup, incompatibilityReasons []string) *pbBackup.BackupResponse {
-	compatible := len(incompatibilityReasons) == 0
+func mapBackup(backup *v1.Backup, compat compatibility) *pbBackup.BackupResponse {
+	fullyCompatible := compat.level == pbBackup.Compatibility_COMPATIBILITY_COMPATIBLE
 	outcome := backupOutcome(backup)
 	backupResponse := &pbBackup.BackupResponse{
 		Id:                     backup.Name,
@@ -16,13 +16,13 @@ func mapBackup(backup *v1.Backup, incompatibilityReasons []string) *pbBackup.Bac
 		EndTime:                backup.Status.CompletionTimestamp.String(),
 		Status:                 statusFromOutcome(outcome),
 		CurrentVersion:         true,
-		Restorable:             compatible && outcome == pbBackup.Outcome_OUTCOME_SUCCEEDED, //nolint:staticcheck // deprecated, still read by the old Admin-Dogu
+		Restorable:             fullyCompatible && outcome == pbBackup.Outcome_OUTCOME_SUCCEEDED, //nolint:staticcheck // deprecated, still read by the old Admin-Dogu
 		BlueprintId:            backupBlueprintID(backup),
 		Outcome:                outcome,
 		BackupCoverage:         mapCoverage(backup.Status.BackupCoverage),
-		Units:                  mapBackupUnits(&backup.Status.UnitsStatus),
-		Compatible:             compatible,
-		IncompatibilityReasons: incompatibilityReasons,
+		Units:                  mapBackupUnits(&backup.Status.UnitsStatus, compat),
+		Compatibility:          compat.level,
+		IncompatibilityReasons: compat.reasons(),
 	}
 	if isLegacy(backup) {
 		applyLegacyFields(backupResponse)
@@ -154,17 +154,20 @@ func mapDoguVersion(dogu v1.DoguVersion) *pbBackup.DoguVersion {
 	return &pbBackup.DoguVersion{Name: dogu.Name, Version: dogu.Version}
 }
 
-func mapBackupUnits(status *v1.UnitsStatus) []*pbBackup.BackupUnit {
+func mapBackupUnits(status *v1.UnitsStatus, compat compatibility) []*pbBackup.BackupUnit {
 	var backupUnits []*pbBackup.BackupUnit
 	for _, u := range mapUnits(status) {
+		reasons := compat.unitReasons(u.unitType, u.dogu.GetName())
 		backupUnits = append(backupUnits, &pbBackup.BackupUnit{
-			Type:       u.unitType,
-			Dogu:       u.dogu,
-			State:      u.state,
-			Reason:     u.reason,
-			Message:    u.message,
-			V2Dogus:    u.v2Dogus,
-			Components: u.components,
+			Type:                   u.unitType,
+			Dogu:                   u.dogu,
+			State:                  u.state,
+			Reason:                 u.reason,
+			Message:                u.message,
+			V2Dogus:                u.v2Dogus,
+			Components:             u.components,
+			Compatible:             len(reasons) == 0,
+			IncompatibilityReasons: reasons,
 		})
 	}
 	return backupUnits

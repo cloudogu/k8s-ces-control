@@ -26,20 +26,20 @@ Backups, die gerade gelöscht werden (`Deleting=True` oder `metadata.deletionTim
 
 ### Kompatibilitätsprüfung
 
-`compatible` heißt: Das Wiederherstellen des Backups ändert nur Daten, keine Versionen. Geprüft wird das ganze Backup,
-unabhängig von seinem Ergebnis und von der Auswahl eines Restores:
+Eine kompatible Unit lässt sich wiederherstellen, ohne das System zu ändern: keine Versionen, keine FQDN, keine Domain.
+Jede Unit wird unabhängig von ihrem Zustand geprüft:
 
-- Blueprint-ID: die des Backups entspricht der des Systems (Anzeigename des ersten Blueprints; keine ohne Blueprint
-  oder Blueprint-CRD). Zwei fehlende IDs passen zusammen.
-- Dogus (nicht bei Legacy-Backups): jedes Dogu des Backups, auch aus der V2-Dogu-Unit, ist in der gesicherten Version
-  installiert. Weitere installierte Dogus spielen keine Rolle.
+- Dogu: in der gesicherten Version installiert.
+- V2-Dogus: jedes V2-Dogu ist in der gesicherten Version installiert; ein geändertes V2-Dogu macht die ganze Unit
+  inkompatibel.
+- Komponenten: jede Komponente ist in der gesicherten Version installiert (Component-Ressource); eine geänderte
+  Komponente macht die ganze Unit inkompatibel, keine ihrer Komponenten ist dann auswählbar.
+- Globale Konfiguration: `fqdn` und `domain` des Systems entsprechen den gesicherten.
 
-`incompatibility_reasons` nennt jeden Befund, z. B. `dogu cas: installed 7.1.0-1, backup 7.0.0-1`. Direkt im Cluster
-angelegte Restore-Ressourcen werden nicht geprüft.
+Weitere installierte Dogus und Komponenten spielen keine Rolle. Bei Unit-Backups wird die Blueprint-ID nicht geprüft.
 
-Clients bieten einen Restore an, wenn das Backup `compatible` und `OUTCOME_SUCCEEDED` oder
-`OUTCOME_PARTIALLY_SUCCEEDED` ist; wiederherstellbar sind die Units mit `UNIT_STATE_SUCCEEDED`. `restorable`
-(veraltet) ist `compatible` und `OUTCOME_SUCCEEDED`.
+Legacy-Backups haben keine Units und werden als Ganzes nur über die Blueprint-ID geprüft: Die Id des Backups entspricht der
+des Systems. Fehlende IDs auf beiden Seiten sind erlaubt.
 
 ## Letztes erfolgreiches Backup (`LastSuccessful`)
 
@@ -51,8 +51,9 @@ Das neueste Backup nach `status.completionTimestamp`, das nicht gerade gelöscht
 Ohne `selection` wird das ganze Backup wiederhergestellt, mit ihr nur die ausgewählten `dogus`, `components`,
 `global_config` und `v2_dogus`. Legacy-Backups haben keine Units und lassen sich nur als Ganzes wiederherstellen.
 
-1. Leere Auswahl oder eine ausgewählte Unit, die das Backup nicht enthält: `INVALID_ARGUMENT`.
-2. Inkompatibles Backup: `FAILED_PRECONDITION`.
+1. Eine leere Auswahl oder eine ausgewählte Unit, die das Backup nicht enthält: `INVALID_ARGUMENT`.
+2. Ein Backup ohne Auswahl, das nicht `COMPATIBILITY_COMPATIBLE` ist, oder mit Auswahl und eine ausgewählte Unit ist inkompatibel:
+   `FAILED_PRECONDITION`.
 3. Sonst wird ein Restore `restore-YYYYMMDD-HHMMSS` angelegt. Nicht ausgewählte Dogus und Komponenten landen in
    `spec.excludedDogus` / `spec.excludedComponents`, nicht ausgewählte globale Konfiguration und V2-Dogus in
    `spec.options.ignoreGlobalConfig` / `ignoreV2Dogus`.

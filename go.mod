@@ -5,7 +5,7 @@ go 1.27.5
 require (
 	github.com/bombsimon/logrusr/v2 v2.0.1
 	github.com/cloudogu/ces-commons-lib v0.3.0
-	github.com/cloudogu/ces-control-api v1.6.1-0.20261217131542-d8bb966a0da3
+	github.com/cloudogu/ces-control-api v1.6.1-0.20261218112158-39d60b60de56
 	github.com/cloudogu/cesapp-lib v0.19.0
 	github.com/cloudogu/k8s-backup-lib v1.6.1-0.20261215134755-b7f405bcfd76
 	github.com/cloudogu/k8s-blueprint-lib/v3 v3.2.0
