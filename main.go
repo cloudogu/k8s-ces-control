@@ -94,7 +94,7 @@ func configureApplication(_ *cli.Context) error {
 	return nil
 }
 
-func registerServices(client clusterClient, grpcServer grpc.ServiceRegistrar) error {
+func registerServices(client clusterClient, grpcServer grpc.ServiceRegistrar) {
 	lokiLogProvider := logging.NewLokiLogProvider(
 		config.CurrentLokiGatewayConfig.Url,
 		config.CurrentLokiGatewayConfig.Username,
@@ -143,12 +143,11 @@ func registerServices(client clusterClient, grpcServer grpc.ServiceRegistrar) er
 	pbMaintenance.RegisterSupportArchiveServer(grpcServer, supportArchiveService)
 	watcher := pbDebug.NewDefaultConfigMapRegistryWatcher(configMapClient, debugModeService)
 	watcher.StartWatch(context.Background())
-	backupService := backup.NewBackupService(backupClient, restoreClient, backupScheduleClient, componentClient, client, cronJobClient, configMapClient)
+	backupService := backup.NewBackupService(backupClient, restoreClient, backupScheduleClient, componentClient, client, doguClient, cronJobClient, configMapClient, repository.NewGlobalConfigRepository(configMapClient))
 
 	pbBackup.RegisterBackupManagementServer(grpcServer, backupService)
 	// health endpoint used to determine the healthiness of the app
 	grpc_health_v1.RegisterHealthServer(grpcServer, health.NewServer())
-	return nil
 }
 
 func registerServerForServiceDiscovery(grpcServer *grpc.Server) {
@@ -179,11 +178,7 @@ func startServerAction(_ *cli.Context) error {
 	}
 
 	grpcServer := grpc.NewServer()
-	err = registerServices(client, grpcServer)
-	if err != nil {
-		logrus.Fatalf("failed to register services: %s", err.Error())
-		return err
-	}
+	registerServices(client, grpcServer)
 
 	if config.IsDevelopmentStage() {
 		logrus.Debugln("Register k8s-ces-control to be used with the service discovery")

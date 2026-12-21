@@ -2,16 +2,17 @@ package backup
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
-	"log/slog"
 	"strconv"
+	"strings"
 	"time"
 
 	pbBackup "github.com/cloudogu/ces-control-api/generated/backup"
 	v1 "github.com/cloudogu/k8s-backup-lib/api/v1"
-	v3 "github.com/cloudogu/k8s-blueprint-lib/v3/api/v3"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 	k8sErrors "k8s.io/apimachinery/pkg/api/errors"
+	"k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
@@ -19,19 +20,9 @@ const (
 	backupStatusInProgress = "inProgress"
 	backupStatusCompleted  = "completed"
 	backupStatusFailed     = "failed"
-	backupStatusDeleting   = "deleting"
 )
 
-const (
-	blueprintIdAnnotation = "backup.cloudogu.com/blueprintId"
-	dogusAnnotation       = "backup.cloudogu.com/dogus"
-)
-
-// annotationDogus are found in the annotation "backup.cloudogu.com/dogus" of a backup
-type annotationDogus struct {
-	Name    string `json:"name"`
-	Version string `json:"version"`
-}
+const blueprintIdAnnotation = "backup.cloudogu.com/blueprintId"
 
 type DefaultBackupService struct {
 	pbBackup.UnimplementedBackupManagementServer
@@ -40,25 +31,42 @@ type DefaultBackupService struct {
 	backupScheduleClient backupScheduleClient
 	componentClient      componentClient
 	blueprintLister      blueprintLister
+	doguLister           doguLister
 	cronJobClient        cronJobClient
 	configmapClient      configmapClient
+	globalConfigGetter   globalConfigGetter
 }
 
 // NewBackupService returns an instance of defaultBackupService.
-func NewBackupService(backupClient backupInterface, restoreClient restoreInterface, backupScheduleClient backupScheduleClient, componentClient componentClient, blueprintLister blueprintLister, cronJobClient cronJobClient, configmapClient configmapClient) *DefaultBackupService {
+func NewBackupService(
+	backupClient backupInterface,
+	restoreClient restoreInterface,
+	backupScheduleClient backupScheduleClient,
+	componentClient componentClient,
+	blueprintLister blueprintLister,
+	doguLister doguLister,
+	cronJobClient cronJobClient,
+	configmapClient configmapClient,
+	globalConfigGetter globalConfigGetter,
+) *DefaultBackupService {
 	return &DefaultBackupService{
 		backupClient:         backupClient,
 		restoreClient:        restoreClient,
 		backupScheduleClient: backupScheduleClient,
 		componentClient:      componentClient,
 		blueprintLister:      blueprintLister,
+		doguLister:           doguLister,
 		cronJobClient:        cronJobClient,
 		configmapClient:      configmapClient,
+		globalConfigGetter:   globalConfigGetter,
 	}
 }
 
 func (s *DefaultBackupService) DeleteBackup(ctx context.Context, req *pbBackup.DeleteBackupRequest) (*pbBackup.DeleteBackupResponse, error) {
 	err := s.backupClient.Delete(ctx, req.Name, metav1.DeleteOptions{})
+	if k8sErrors.IsNotFound(err) {
+		return nil, status.Errorf(codes.NotFound, "backup %s not found", req.Name)
+	}
 	if err != nil {
 		return nil, fmt.Errorf("failed to delete backup: %w", err)
 	}
@@ -66,12 +74,8 @@ func (s *DefaultBackupService) DeleteBackup(ctx context.Context, req *pbBackup.D
 }
 
 func (s *DefaultBackupService) CreateBackup(ctx context.Context, _ *pbBackup.CreateBackupRequest) (*pbBackup.CreateBackupResponse, error) {
-	timestamp := time.Now().Format("20060102-1504")
-	backupName := fmt.Sprintf("backup-%s", timestamp)
 	backup := &v1.Backup{
-		ObjectMeta: metav1.ObjectMeta{
-			Name: backupName,
-		},
+		Name: timestampedName("backup", time.Now()),
 		Spec: v1.BackupSpec{
 			SyncedFromProvider: false,
 		},
@@ -90,61 +94,166 @@ func (s *DefaultBackupService) AllBackups(ctx context.Context, _ *pbBackup.GetAl
 		return nil, fmt.Errorf("failed to list backups: %w", err)
 	}
 
-	blueprintList, err := s.blueprintLister.List(ctx, metav1.ListOptions{})
+	sys, err := s.currentSystem(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get blueprint: %w", err)
-	}
-	if len(blueprintList.Items) == 0 {
-		return nil, fmt.Errorf("failed to get blueprint: no blueprints available")
+		return nil, err
 	}
 
-	backups := s.mapBackups(list, &blueprintList.Items[0])
+	backups := make([]*pbBackup.BackupResponse, 0, len(list.Items))
+	for i := range list.Items {
+		backup := &list.Items[i]
+		if isDeleting(backup) {
+			continue
+		}
+		backups = append(backups, mapBackup(backup, checkCompatibility(backup, sys)))
+	}
 	return &pbBackup.GetAllBackupsResponse{Backups: backups}, nil
 }
 
-// CreateRestore creates a restore for the given backup.
-// The restore is only created if the backup is restorable.
+// LastSuccessful returns the newest succeeded full or legacy backup, or NotFound if there is none.
+func (s *DefaultBackupService) LastSuccessful(ctx context.Context, _ *pbBackup.LastSuccessfulBackupRequest) (*pbBackup.BackupResponse, error) {
+	list, err := s.backupClient.List(ctx, metav1.ListOptions{})
+	if err != nil {
+		return nil, fmt.Errorf("failed to list backups: %w", err)
+	}
+
+	backup := newestSuccessfulFullBackup(list.Items)
+	if backup == nil {
+		return nil, status.Error(codes.NotFound, "no successful full backup found")
+	}
+
+	sys, err := s.currentSystem(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	return mapBackup(backup, checkCompatibility(backup, sys)), nil
+}
+
+func newestSuccessfulFullBackup(backups []v1.Backup) *v1.Backup {
+	var newest *v1.Backup
+	for i := range backups {
+		backup := &backups[i]
+		if isDeleting(backup) || backupOutcome(backup) != pbBackup.Outcome_OUTCOME_SUCCEEDED {
+			continue
+		}
+		if backup.Status.BackupCoverage != v1.CoverageFull && !isLegacy(backup) {
+			continue
+		}
+		if newest == nil || backup.Status.CompletionTimestamp.After(newest.Status.CompletionTimestamp.Time) {
+			newest = backup
+		}
+	}
+	return newest
+}
+
+func (s *DefaultBackupService) currentSystem(ctx context.Context) (system, error) {
+	blueprintID, err := s.systemBlueprintID(ctx)
+	if err != nil {
+		return system{}, err
+	}
+	dogus, err := s.installedDoguVersions(ctx)
+	if err != nil {
+		return system{}, err
+	}
+	components, err := s.installedComponentVersions(ctx)
+	if err != nil {
+		return system{}, err
+	}
+	globalConfig, err := s.globalConfigGetter.Get(ctx)
+	if err != nil {
+		return system{}, fmt.Errorf("failed to get global config: %w", err)
+	}
+	fqdn, _ := globalConfig.Get("fqdn")
+	domain, _ := globalConfig.Get("domain")
+	return system{blueprintID: blueprintID, dogus: dogus, components: components, fqdn: string(fqdn), domain: string(domain)}, nil
+}
+
+func (s *DefaultBackupService) installedComponentVersions(ctx context.Context) (map[string]string, error) {
+	list, err := s.componentClient.List(ctx, metav1.ListOptions{})
+	if err != nil {
+		return nil, fmt.Errorf("failed to list components: %w", err)
+	}
+	versions := make(map[string]string, len(list.Items))
+	for _, component := range list.Items {
+		versions[component.Name] = component.Status.InstalledVersion
+	}
+	return versions, nil
+}
+
+func (s *DefaultBackupService) installedDoguVersions(ctx context.Context) (map[string]string, error) {
+	list, err := s.doguLister.List(ctx, metav1.ListOptions{})
+	if err != nil {
+		return nil, fmt.Errorf("failed to list dogus: %w", err)
+	}
+	versions := make(map[string]string, len(list.Items))
+	for _, dogu := range list.Items {
+		versions[dogu.Name] = dogu.Status.InstalledVersion
+	}
+	return versions, nil
+}
+
+// systemBlueprintID returns the first Blueprint's display name, or "" if there is none or the Blueprint CRD is missing.
+func (s *DefaultBackupService) systemBlueprintID(ctx context.Context) (string, error) {
+	list, err := s.blueprintLister.List(ctx, metav1.ListOptions{})
+	if k8sErrors.IsNotFound(err) || meta.IsNoMatchError(err) {
+		return "", nil
+	}
+	if err != nil {
+		return "", fmt.Errorf("failed to get blueprint: %w", err)
+	}
+	if len(list.Items) == 0 {
+		return "", nil
+	}
+	return list.Items[0].Spec.DisplayName, nil
+}
+
+// CreateRestore creates a restore of the selected units (all without selection) if the selection is valid and the backup compatible.
 func (s *DefaultBackupService) CreateRestore(ctx context.Context, request *pbBackup.CreateRestoreRequest) (*pbBackup.CreateRestoreResponse, error) {
 	backup, err := s.backupClient.Get(ctx, request.BackupId, metav1.GetOptions{})
+	if k8sErrors.IsNotFound(err) {
+		return nil, status.Errorf(codes.NotFound, "backup %s not found", request.BackupId)
+	}
 	if err != nil {
 		return nil, fmt.Errorf("failed to get backup: %w", err)
 	}
-
-	list, err := s.blueprintLister.List(ctx, metav1.ListOptions{})
-	if err != nil {
-		return nil, fmt.Errorf("failed to get blueprint: %w", err)
+	if isDeleting(backup) {
+		return nil, status.Errorf(codes.FailedPrecondition, "backup %s is being deleted", request.BackupId)
 	}
-	if len(list.Items) == 0 {
-		return nil, fmt.Errorf("failed to get blueprint: blueprint not found")
+	if backupOutcome(backup) == pbBackup.Outcome_OUTCOME_IN_PROGRESS {
+		return nil, status.Errorf(codes.FailedPrecondition, "backup %s is still in progress", request.BackupId)
 	}
 
-	// only create restore if the backup is restorable
-	restorable, err := s.isBackupRestorable(backup, &list.Items[0])
-	if err != nil {
-		return nil, fmt.Errorf("failed to check if backup is restorable: %w", err)
+	available := backupAvailableUnits(&backup.Status)
+	invalidSelections := checkForInvalidSelections(request.Selection, available)
+	if len(invalidSelections) > 0 {
+		return nil, status.Errorf(codes.InvalidArgument, "invalid selection for backup %s: %s", request.BackupId, strings.Join(invalidSelections, "; "))
 	}
-	if restorable {
-		timestamp := time.Now().Format("20060102-1504")
-		restoreName := fmt.Sprintf("restore-%s", timestamp)
-		restore := &v1.Restore{
-			TypeMeta: metav1.TypeMeta{},
-			ObjectMeta: metav1.ObjectMeta{
-				Name: restoreName,
-			},
-			Spec: v1.RestoreSpec{
-				BackupName: request.BackupId,
-			},
-			Status: v1.RestoreStatus{},
-		}
-		_, err := s.restoreClient.Create(ctx, restore, metav1.CreateOptions{})
-		if err != nil {
-			return nil, fmt.Errorf("failed to create restore: %w", err)
-		}
-	} else {
-		return nil, fmt.Errorf("backup is not restorable")
+
+	sys, err := s.currentSystem(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	incompatibilities := checkCompatibility(backup, sys).selectedReasons(request.Selection)
+	if len(incompatibilities) > 0 {
+		return nil, status.Errorf(codes.FailedPrecondition, "backup %s is incompatible with the system: %s", request.BackupId, strings.Join(incompatibilities, "; "))
+	}
+
+	restore := &v1.Restore{
+		Name: timestampedName("restore", time.Now()),
+		Spec: restoreSpec(request.BackupId, request.Selection, available),
+	}
+	_, err = s.restoreClient.Create(ctx, restore, metav1.CreateOptions{})
+	if err != nil {
+		return nil, fmt.Errorf("failed to create restore: %w", err)
 	}
 
 	return &pbBackup.CreateRestoreResponse{}, nil
+}
+
+func timestampedName(prefix string, now time.Time) string {
+	return fmt.Sprintf("%s-%s", prefix, now.Format("20060102-150405"))
 }
 
 func (s *DefaultBackupService) AllRestores(ctx context.Context, _ *pbBackup.GetAllRestoresRequest) (*pbBackup.GetAllRestoresResponse, error) {
@@ -153,67 +262,12 @@ func (s *DefaultBackupService) AllRestores(ctx context.Context, _ *pbBackup.GetA
 		return nil, fmt.Errorf("failed to list restores: %w", err)
 	}
 
-	restores, err := s.mapRestores(ctx, list)
-	if err != nil {
-		return nil, fmt.Errorf("failed to map restores to dto: %w", err)
+	restores := make([]*pbBackup.RestoreResponse, 0, len(list.Items))
+	for i := range list.Items {
+		restores = append(restores, mapRestore(&list.Items[i]))
 	}
 
 	return &pbBackup.GetAllRestoresResponse{Restores: restores}, nil
-}
-
-func (s *DefaultBackupService) mapBackups(backupList *v1.BackupList, blueprint *v3.Blueprint) []*pbBackup.BackupResponse {
-	backupResponseList := make([]*pbBackup.BackupResponse, 0, 5)
-	for _, backup := range backupList.Items {
-		// skip backups in deleting state
-		if backup.Status.Status == backupStatusDeleting {
-			continue
-		}
-		restorable, err := s.isBackupRestorable(&backup, blueprint)
-		if err != nil {
-			// There might be backups that do not have the annotations. In this case we just log the error and continue.
-			slog.Error(fmt.Sprintf("failed to check if backup is restorable: %v", err))
-			restorable = false
-		}
-		backupResponse := pbBackup.BackupResponse{
-			Id:             backup.Name,
-			StartTime:      backup.Status.StartTimestamp.String(),
-			EndTime:        backup.Status.CompletionTimestamp.String(),
-			Status:         backupStatus(&backup),
-			CurrentVersion: true,
-			Restorable:     restorable && backup.Status.Status == backupStatusCompleted,
-			BlueprintId:    backup.GetAnnotations()[blueprintIdAnnotation],
-		}
-		backupResponseList = append(backupResponseList, &backupResponse)
-	}
-
-	return backupResponseList
-}
-
-func (s *DefaultBackupService) mapRestores(ctx context.Context, restoreList *v1.RestoreList) ([]*pbBackup.RestoreResponse, error) {
-	restoreResponseList := make([]*pbBackup.RestoreResponse, 0, 5)
-	for _, restore := range restoreList.Items {
-		blueprintId := ""
-		backup, err := s.backupClient.Get(ctx, restore.Spec.BackupName, metav1.GetOptions{})
-		if err != nil {
-			if k8sErrors.IsNotFound(err) {
-				slog.Warn(fmt.Sprintf("could not find backup for restore: %v", err))
-			} else {
-				return nil, fmt.Errorf("failed to get backup for restore %s: %w", restore.Name, err)
-			}
-		} else {
-			blueprintId = backup.GetAnnotations()[blueprintIdAnnotation]
-		}
-
-		restoreResponse := pbBackup.RestoreResponse{
-			BackupId:    restore.Spec.BackupName,
-			StartTime:   restore.CreationTimestamp.String(),
-			Success:     restore.Status.Status == "completed",
-			BlueprintId: blueprintId,
-		}
-		restoreResponseList = append(restoreResponseList, &restoreResponse)
-	}
-
-	return restoreResponseList, nil
 }
 
 func (s *DefaultBackupService) GetSchedule(ctx context.Context, _ *pbBackup.GetBackupScheduleRequest) (*pbBackup.GetBackupScheduleResponse, error) {
@@ -279,56 +333,4 @@ func (s *DefaultBackupService) GetRetentionPolicy(ctx context.Context, _ *pbBack
 	}
 
 	return &pbBackup.GetRetentionPolicyResponse{Policy: retentionPolicy}, nil
-}
-
-// a backup is restorable if it is from the same blueprint and the dogus are matching
-func (s *DefaultBackupService) isBackupRestorable(backup *v1.Backup, blueprint *v3.Blueprint) (bool, error) {
-	ans := backup.GetAnnotations()
-
-	// get all dogus from backup annotations
-	backupDogus := make([]annotationDogus, 0, 5)
-	err := json.Unmarshal([]byte(ans[dogusAnnotation]), &backupDogus)
-	if err != nil {
-		return false, fmt.Errorf("failed to unmarshal dogus from backup: %w", err)
-	}
-
-	blueprintNameIsMatching := ans != nil && ans[blueprintIdAnnotation] == blueprint.Spec.DisplayName
-
-	if blueprintNameIsMatching && s.isDoguListMatching(backupDogus, blueprint.Spec.Blueprint.Dogus) {
-		return true, nil
-	}
-	return false, nil
-}
-
-// isDoguListMatching checks if the given list of backup dogus is matching the given list of dogus from the blueprint.
-func (s *DefaultBackupService) isDoguListMatching(backupDogus []annotationDogus, blueprintDogus []v3.Dogu) bool {
-	if len(backupDogus) != len(blueprintDogus) {
-		return false
-	}
-
-	backupDoguMap := make(map[string]annotationDogus)
-	for _, v := range backupDogus {
-		backupDoguMap[v.Name] = v
-	}
-	for _, blueprintDogu := range blueprintDogus {
-		backupDogu, ok := backupDoguMap[blueprintDogu.Name]
-		if !ok {
-			return false
-		}
-		if backupDogu.Version != *blueprintDogu.Version {
-			return false
-		}
-	}
-	return true
-}
-
-func backupStatus(backup *v1.Backup) string {
-	switch backup.Status.Status {
-	case backupStatusCompleted:
-		return backupStatusCompleted
-	case backupStatusFailed:
-		return backupStatusFailed
-	default:
-		return backupStatusInProgress
-	}
 }

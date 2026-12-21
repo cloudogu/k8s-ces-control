@@ -3,10 +3,12 @@ package backup
 import (
 	"context"
 
-	backupClientV1 "github.com/cloudogu/k8s-backup-lib/api/ecosystem"
 	backupV1 "github.com/cloudogu/k8s-backup-lib/api/v1"
+	backupClientV1 "github.com/cloudogu/k8s-backup-lib/client/typed/api/v1"
 	v3 "github.com/cloudogu/k8s-blueprint-lib/v3/api/v3"
 	componentV1 "github.com/cloudogu/k8s-component-lib/api/v1"
+	doguV2 "github.com/cloudogu/k8s-dogu-lib/v2/api/v2"
+	"github.com/cloudogu/k8s-registry-lib/config"
 	batchv1 "k8s.io/api/batch/v1"
 	v1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -24,6 +26,10 @@ type blueprintLister interface {
 	List(ctx context.Context, opts metav1.ListOptions) (*v3.BlueprintList, error)
 }
 
+type doguLister interface {
+	List(ctx context.Context, opts metav1.ListOptions) (*doguV2.DoguList, error)
+}
+
 type backupScheduleClient interface {
 	// Create takes the representation of a backup schedule and creates it.  Returns the server's representation of the backup schedule, and an error, if there is any.
 	Create(ctx context.Context, backupSchedule *backupV1.BackupSchedule, opts metav1.CreateOptions) (*backupV1.BackupSchedule, error)
@@ -38,6 +44,11 @@ type backupScheduleClient interface {
 type componentClient interface {
 	// Get takes name of the component, and returns the corresponding component object, and an error if there is any.
 	Get(ctx context.Context, name string, opts metav1.GetOptions) (*componentV1.Component, error)
+	List(ctx context.Context, opts metav1.ListOptions) (*componentV1.ComponentList, error)
+}
+
+type globalConfigGetter interface {
+	Get(ctx context.Context) (config.GlobalConfig, error)
 }
 
 type cronJobClient interface {

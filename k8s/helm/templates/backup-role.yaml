@@ -16,3 +16,10 @@ rules:
       - get
       - list
       - delete
+  # installed component versions for the restore compatibility check
+  - apiGroups:
+      - k8s.cloudogu.com
+    resources:
+      - components
+    verbs:
+      - list
