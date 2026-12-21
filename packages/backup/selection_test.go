@@ -10,9 +10,10 @@ import (
 )
 
 var (
-	selectionCas     = backupV1.DoguVersion{Name: "cas", Version: "7.0.0-1"}
-	selectionLdap    = backupV1.DoguVersion{Name: "ldap", Version: "2.6.0-1"}
-	selectionRedmine = backupV1.DoguVersion{Name: "redmine", Version: "5.1.0-1"}
+	selectionCas        = backupV1.DoguVersion{Name: "cas", Version: "7.0.0-1"}
+	selectionLdap       = backupV1.DoguVersion{Name: "ldap", Version: "2.6.0-1"}
+	selectionRedmine    = backupV1.DoguVersion{Name: "redmine", Version: "5.1.0-1"}
+	selectionComponents = []backupV1.ComponentVersion{{Name: "k8s-loki", Version: "3.3.2-1"}, {Name: "k8s-prometheus", Version: "75.3.5-1"}}
 )
 
 // testBackupStatus has every unit type; without global config and V2 dogus if withOptionalUnits is false.
@@ -21,9 +22,7 @@ func testBackupStatus(withOptionalUnits bool) backupV1.BackupStatus {
 	backupStatus := backupV1.BackupStatus{
 		Conditions: []metav1.Condition{condition(backupV1.ConditionSucceeded, metav1.ConditionTrue)},
 		Dogus:      []backupV1.DoguUnitStatus{{DoguVersion: selectionCas, UnitStatus: succeeded}, {DoguVersion: selectionLdap, UnitStatus: succeeded}},
-		Components: &backupV1.ComponentsUnitStatus{UnitStatus: succeeded, Components: []backupV1.ComponentVersion{
-			{Name: "k8s-loki", Version: "3.3.2-1"}, {Name: "k8s-prometheus", Version: "75.3.5-1"},
-		}},
+		Components: &backupV1.ComponentsUnitStatus{UnitStatus: succeeded, Components: selectionComponents},
 	}
 	if withOptionalUnits {
 		backupStatus.GlobalConfig = &backupV1.GlobalConfigStatus{UnitStatus: succeeded}

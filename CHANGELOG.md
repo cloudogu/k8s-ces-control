@@ -17,8 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - [#117] Backup `status` and restore `success` are derived from conditions and unit states instead of `status.status`
 - [#117] Listing backups and creating restores work without a Blueprint and without the Blueprint CRD
-- [#117] Backup compatibility checks the installed Dogu resources instead of the blueprint's dogu list; `restorable`
-  means compatible and succeeded
+- [#117] Backup compatibility is checked per unit, so they can be partially compatible; legacy backups are checked against blueprint ID only; `restorable` means fully compatible and succeeded
 - [#117] Update k8s-backup-lib to unreleased b7f405b, k8s-component-lib to v1.15.0, ces-control-api, k8s libs, makefiles and Go to 1.27.5
 - [#119] Switch to k8s-dogu-lib v3; requires a Dogu CRD with `v3beta1` and the Dogu operator's conversion webhook
 
