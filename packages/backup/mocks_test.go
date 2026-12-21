@@ -11,7 +11,7 @@ import (
 	"github.com/cloudogu/k8s-backup-lib/applyconfiguration/api/v1"
 	"github.com/cloudogu/k8s-blueprint-lib/v3/api/v3"
 	v12 "github.com/cloudogu/k8s-component-lib/api/v1"
-	"github.com/cloudogu/k8s-dogu-lib/v2/api/v2"
+	"github.com/cloudogu/k8s-dogu-lib/v3/api/v3beta1"
 	"github.com/cloudogu/k8s-registry-lib/config"
 	mock "github.com/stretchr/testify/mock"
 	v13 "k8s.io/api/batch/v1"
@@ -1848,23 +1848,23 @@ func (_m *mockDoguLister) EXPECT() *mockDoguLister_Expecter {
 }
 
 // List provides a mock function for the type mockDoguLister
-func (_mock *mockDoguLister) List(ctx context.Context, opts v10.ListOptions) (*v2.DoguList, error) {
+func (_mock *mockDoguLister) List(ctx context.Context, opts v10.ListOptions) (*v3beta1.DoguList, error) {
 	ret := _mock.Called(ctx, opts)
 
 	if len(ret) == 0 {
 		panic("no return value specified for List")
 	}
 
-	var r0 *v2.DoguList
+	var r0 *v3beta1.DoguList
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, v10.ListOptions) (*v2.DoguList, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, v10.ListOptions) (*v3beta1.DoguList, error)); ok {
 		return returnFunc(ctx, opts)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, v10.ListOptions) *v2.DoguList); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, v10.ListOptions) *v3beta1.DoguList); ok {
 		r0 = returnFunc(ctx, opts)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*v2.DoguList)
+			r0 = ret.Get(0).(*v3beta1.DoguList)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, v10.ListOptions) error); ok {
@@ -1905,12 +1905,12 @@ func (_c *mockDoguLister_List_Call) Run(run func(ctx context.Context, opts v10.L
 	return _c
 }
 
-func (_c *mockDoguLister_List_Call) Return(doguList *v2.DoguList, err error) *mockDoguLister_List_Call {
+func (_c *mockDoguLister_List_Call) Return(doguList *v3beta1.DoguList, err error) *mockDoguLister_List_Call {
 	_c.Call.Return(doguList, err)
 	return _c
 }
 
-func (_c *mockDoguLister_List_Call) RunAndReturn(run func(ctx context.Context, opts v10.ListOptions) (*v2.DoguList, error)) *mockDoguLister_List_Call {
+func (_c *mockDoguLister_List_Call) RunAndReturn(run func(ctx context.Context, opts v10.ListOptions) (*v3beta1.DoguList, error)) *mockDoguLister_List_Call {
 	_c.Call.Return(run)
 	return _c
 }

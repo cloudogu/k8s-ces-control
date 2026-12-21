@@ -9,13 +9,9 @@ import (
 	"strings"
 	"time"
 
-	common "github.com/cloudogu/ces-commons-lib/dogu"
-	"github.com/cloudogu/cesapp-lib/core"
-	v2 "github.com/cloudogu/k8s-dogu-lib/v2/api/v2"
-	"github.com/cloudogu/k8s-registry-lib/config"
+	"github.com/cloudogu/k8s-ces-control/packages/doguinteraction"
 	"google.golang.org/protobuf/types/known/emptypb"
 	"google.golang.org/protobuf/types/known/timestamppb"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
 	pb "github.com/cloudogu/ces-control-api/generated/logging"
 	"github.com/cloudogu/k8s-ces-control/packages/stream"
@@ -28,12 +24,6 @@ var (
 	errMissingDoguName = errors.New("dogu name should not be empty")
 )
 
-const (
-	loggingKey                = "logging/root"
-	logLevelNotFoundErrMsg    = "could not get current log level"
-	logLevelNotFoundErrMsgFmt = "%s: %w"
-)
-
 type doguLogMessagesServer interface {
 	pb.DoguLogMessages_GetForDoguServer
 }
@@ -44,36 +34,23 @@ type doguLogMessagesQueryServer interface {
 	pb.DoguLogMessages_QueryForDoguServer
 }
 
-type doguRestarter interface {
-	RestartDogu(ctx context.Context, doguName string) error
-}
-
-type doguDescriptorGetter interface {
-	GetCurrent(ctx context.Context, simpleDoguName string) (*core.Dogu, error)
-}
-
-type doguGetter interface {
-	Get(ctx context.Context, name string, opts metav1.GetOptions) (*v2.Dogu, error)
+type doguLogLevelSetter interface {
+	// SetLogLevel sets the log level of the given dogu and restarts it if necessary.
+	SetLogLevel(ctx context.Context, doguName string, level doguinteraction.LogLevel) error
 }
 
 // NewLoggingService creates a new logging service.
-func NewLoggingService(provider logProvider, doguConfigRepository doguConfigRepository, restarter doguRestarter, doguDescriptorGetter doguDescriptorGetter, doguGetter doguGetter) *loggingService {
+func NewLoggingService(provider logProvider, doguLogLevelSetter doguLogLevelSetter) *loggingService {
 	return &loggingService{
-		logProvider:          provider,
-		doguConfigRepository: doguConfigRepository,
-		doguRestarter:        restarter,
-		doguDescriptorGetter: doguDescriptorGetter,
-		doguGetter:           doguGetter,
+		logProvider:        provider,
+		doguLogLevelSetter: doguLogLevelSetter,
 	}
 }
 
 type loggingService struct {
 	pb.UnimplementedDoguLogMessagesServer
-	logProvider          logProvider
-	doguConfigRepository doguConfigRepository
-	doguRestarter        doguRestarter
-	doguDescriptorGetter doguDescriptorGetter
-	doguGetter           doguGetter
+	logProvider        logProvider
+	doguLogLevelSetter doguLogLevelSetter
 }
 
 // QueryForDogu writes dogu log messages into the stream of the given server.
@@ -129,7 +106,9 @@ func (s *loggingService) GetForDogu(request *pb.DoguLogMessageRequest, server pb
 	return writeLogLinesToStream(s.logProvider, doguName, linesCount, server)
 }
 
-// ApplyLogLevelWithRestart sets the log level for a specific dogu and restarts the dogu if the log level was changed.
+// ApplyLogLevelWithRestart sets the log level for a specific dogu. Restarting the dogu, if needed, is up to
+// the dogu interactor.
+// FailedPrecondition is returned if the dogu does not support setting the log level.
 func (s *loggingService) ApplyLogLevelWithRestart(ctx context.Context, req *pb.LogLevelRequest) (res *emptypb.Empty, err error) {
 	doguName := req.DoguName
 
@@ -144,142 +123,15 @@ func (s *loggingService) ApplyLogLevelWithRestart(ctx context.Context, req *pb.L
 		return nil, createInternalErrWithCtx(fmt.Errorf("unable to map log level from proto message: %w", err), codes.InvalidArgument)
 	}
 
-	restart, err := s.setLogLevel(ctx, doguName, lLevel)
-	if err != nil {
-		return nil, createInternalErrWithCtx(fmt.Errorf("unable to set log level: %w", err), codes.Internal)
+	if err = s.doguLogLevelSetter.SetLogLevel(ctx, doguName, lLevel); err != nil {
+		if errors.Is(err, doguinteraction.ErrLogLevelNotSupported) {
+			return nil, createInternalErrWithCtx(err, codes.FailedPrecondition)
+		}
+
+		return nil, createInternalErrWithCtx(err, codes.Internal)
 	}
-
-	logrus.Debugf("restart needed for log level change: %v", restart)
-
-	if !restart {
-		return &emptypb.Empty{}, nil
-	}
-
-	if lErr := s.doguRestarter.RestartDogu(context.WithoutCancel(ctx), doguName); lErr != nil {
-		return nil, createInternalErrWithCtx(fmt.Errorf("unable to restart dogu %s after setting new log level: %w", doguName, lErr), codes.Internal)
-	}
-
-	logrus.Debugf("Restarted dogu %s", doguName)
 
 	return &emptypb.Empty{}, nil
-}
-
-func (s *loggingService) setLogLevel(ctx context.Context, doguName string, l LogLevel) (bool, error) {
-	doguConfig, err := s.doguConfigRepository.Get(ctx, common.SimpleName(doguName))
-	if err != nil {
-		return false, logLevelNotFoundError(err)
-	}
-
-	currentLogLevel, err := s.getLogLevel(ctx, doguName, doguConfig)
-	if err != nil {
-		return false, logLevelNotFoundError(err)
-	}
-
-	if currentLogLevel == l {
-		return false, nil
-	}
-
-	if lErr := s.writeLogLevel(ctx, doguConfig, l); lErr != nil {
-		return false, fmt.Errorf("could not change log level from %s to %s: %w", currentLogLevel, l.String(), err)
-	}
-
-	logrus.Debugf("written new log level %s for dogu %s", l.String(), doguName)
-
-	dogu, err := s.doguGetter.Get(ctx, doguName, metav1.GetOptions{})
-	if err != nil {
-		return false, fmt.Errorf("could not get dogu to check status: %w", err)
-	}
-
-	if dogu.Spec.Stopped {
-		logrus.Debugf("dogu %s dogu is stopped", doguName)
-		return false, nil
-	}
-
-	return true, nil
-}
-
-// GetLogLevel provides the log level currently set for a specific dogu.
-// For this the dogu config is checked as well as the dogu description as fall back.
-// When there is no value set for the log level LevelUnknown is returned without an error.
-// An error is only returned in case dogu config or dogu description cannot be read.
-func (s *loggingService) GetLogLevel(ctx context.Context, doguName string) (LogLevel, error) {
-	doguConfig, err := s.doguConfigRepository.Get(ctx, common.SimpleName(doguName))
-	if err != nil {
-		return 0, logLevelNotFoundError(err)
-	}
-
-	return s.getLogLevel(ctx, doguName, doguConfig)
-}
-
-func logLevelNotFoundError(err error) error {
-	return fmt.Errorf(logLevelNotFoundErrMsgFmt, logLevelNotFoundErrMsg, err)
-}
-
-func (s *loggingService) getLogLevel(ctx context.Context, doguName string, doguConfig config.DoguConfig) (LogLevel, error) {
-	currentLogLevelStr := s.getConfigLogLevel(ctx, doguConfig)
-
-	if currentLogLevelStr == "" {
-		logrus.Debugf("config log level is empty, try to get default log level from dogu descrption")
-		var err error
-		currentLogLevelStr, err = s.getDefaultLogLevel(ctx, doguName)
-		if err != nil {
-			return LevelErrorUnspecified, fmt.Errorf("could not get default log level from dogu description: %w", err)
-		}
-	}
-
-	if currentLogLevelStr == "" {
-		logrus.Warnf("log level for dogu %s is neither set in config nor description", doguName)
-		return LevelErrorUnspecified, nil
-	}
-
-	logrus.Debugf("current log level from dogu %s is %s", doguName, currentLogLevelStr)
-
-	currentLogLevel, err := CreateLogLevelFromString(currentLogLevelStr)
-	if err != nil {
-		logrus.Warnf("invalid log level set for dogu %s: %s", doguName, currentLogLevelStr)
-
-		return LevelErrorUnspecified, nil
-	}
-
-	return currentLogLevel, nil
-}
-
-func (s *loggingService) getConfigLogLevel(_ context.Context, dConfig config.DoguConfig) string {
-	configLevelStr, _ := dConfig.Get(loggingKey)
-
-	return string(configLevelStr)
-}
-
-func (s *loggingService) getDefaultLogLevel(ctx context.Context, doguName string) (string, error) {
-	doguDescription, err := s.doguDescriptorGetter.GetCurrent(ctx, doguName)
-	if err != nil {
-		return "", fmt.Errorf("could not get dogu description for dogu %s: %w", doguName, err)
-	}
-
-	var defaultLevelStr string
-
-	for _, cfgValue := range doguDescription.Configuration {
-		if cfgValue.Name == loggingKey {
-			defaultLevelStr = cfgValue.Default
-			break
-		}
-	}
-
-	return defaultLevelStr, nil
-}
-
-func (s *loggingService) writeLogLevel(ctx context.Context, dConfig config.DoguConfig, l LogLevel) error {
-	doguConfig, err := dConfig.Set(loggingKey, config.Value(l.String()))
-	if err != nil {
-		return fmt.Errorf("could not write to dogu config: %w", err)
-	}
-
-	dConfig, err = s.doguConfigRepository.Update(ctx, config.DoguConfig{DoguName: dConfig.DoguName, Config: doguConfig})
-	if err != nil {
-		return fmt.Errorf("could not update dogu config for dogu %q: %w", dConfig.DoguName, err)
-	}
-
-	return nil
 }
 
 func writeLogLinesToStream(logProvider logProvider, doguName string, linesCount int, server doguLogMessagesServer) error {

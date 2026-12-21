@@ -7,11 +7,9 @@ package doguHealth
 import (
 	"context"
 
-	"github.com/cloudogu/k8s-dogu-lib/v2/api/v2"
+	"github.com/cloudogu/k8s-dogu-lib/v3/api/v3beta1"
 	mock "github.com/stretchr/testify/mock"
 	"k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/types"
-	"k8s.io/apimachinery/pkg/watch"
 )
 
 // newMockDoguClient creates a new instance of mockDoguClient. It also registers a testing interface on the mock and a cleanup function to assert the mocks expectations.
@@ -50,224 +48,24 @@ func (_m *mockDoguClient) EXPECT() *mockDoguClient_Expecter {
 	return &mockDoguClient_Expecter{mock: &_m.Mock}
 }
 
-// Create provides a mock function for the type mockDoguClient
-func (_mock *mockDoguClient) Create(ctx context.Context, dogu *v2.Dogu, opts v1.CreateOptions) (*v2.Dogu, error) {
-	ret := _mock.Called(ctx, dogu, opts)
-
-	if len(ret) == 0 {
-		panic("no return value specified for Create")
-	}
-
-	var r0 *v2.Dogu
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *v2.Dogu, v1.CreateOptions) (*v2.Dogu, error)); ok {
-		return returnFunc(ctx, dogu, opts)
-	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *v2.Dogu, v1.CreateOptions) *v2.Dogu); ok {
-		r0 = returnFunc(ctx, dogu, opts)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*v2.Dogu)
-		}
-	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *v2.Dogu, v1.CreateOptions) error); ok {
-		r1 = returnFunc(ctx, dogu, opts)
-	} else {
-		r1 = ret.Error(1)
-	}
-	return r0, r1
-}
-
-// mockDoguClient_Create_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Create'
-type mockDoguClient_Create_Call struct {
-	*mock.Call
-}
-
-// Create is a helper method to define mock.On call
-//   - ctx context.Context
-//   - dogu *v2.Dogu
-//   - opts v1.CreateOptions
-func (_e *mockDoguClient_Expecter) Create(ctx any, dogu any, opts any) *mockDoguClient_Create_Call {
-	return &mockDoguClient_Create_Call{Call: _e.mock.On("Create", ctx, dogu, opts)}
-}
-
-func (_c *mockDoguClient_Create_Call) Run(run func(ctx context.Context, dogu *v2.Dogu, opts v1.CreateOptions)) *mockDoguClient_Create_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 context.Context
-		if args[0] != nil {
-			arg0 = args[0].(context.Context)
-		}
-		var arg1 *v2.Dogu
-		if args[1] != nil {
-			arg1 = args[1].(*v2.Dogu)
-		}
-		var arg2 v1.CreateOptions
-		if args[2] != nil {
-			arg2 = args[2].(v1.CreateOptions)
-		}
-		run(
-			arg0,
-			arg1,
-			arg2,
-		)
-	})
-	return _c
-}
-
-func (_c *mockDoguClient_Create_Call) Return(dogu1 *v2.Dogu, err error) *mockDoguClient_Create_Call {
-	_c.Call.Return(dogu1, err)
-	return _c
-}
-
-func (_c *mockDoguClient_Create_Call) RunAndReturn(run func(ctx context.Context, dogu *v2.Dogu, opts v1.CreateOptions) (*v2.Dogu, error)) *mockDoguClient_Create_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// Delete provides a mock function for the type mockDoguClient
-func (_mock *mockDoguClient) Delete(ctx context.Context, name string, opts v1.DeleteOptions) error {
-	ret := _mock.Called(ctx, name, opts)
-
-	if len(ret) == 0 {
-		panic("no return value specified for Delete")
-	}
-
-	var r0 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, v1.DeleteOptions) error); ok {
-		r0 = returnFunc(ctx, name, opts)
-	} else {
-		r0 = ret.Error(0)
-	}
-	return r0
-}
-
-// mockDoguClient_Delete_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Delete'
-type mockDoguClient_Delete_Call struct {
-	*mock.Call
-}
-
-// Delete is a helper method to define mock.On call
-//   - ctx context.Context
-//   - name string
-//   - opts v1.DeleteOptions
-func (_e *mockDoguClient_Expecter) Delete(ctx any, name any, opts any) *mockDoguClient_Delete_Call {
-	return &mockDoguClient_Delete_Call{Call: _e.mock.On("Delete", ctx, name, opts)}
-}
-
-func (_c *mockDoguClient_Delete_Call) Run(run func(ctx context.Context, name string, opts v1.DeleteOptions)) *mockDoguClient_Delete_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 context.Context
-		if args[0] != nil {
-			arg0 = args[0].(context.Context)
-		}
-		var arg1 string
-		if args[1] != nil {
-			arg1 = args[1].(string)
-		}
-		var arg2 v1.DeleteOptions
-		if args[2] != nil {
-			arg2 = args[2].(v1.DeleteOptions)
-		}
-		run(
-			arg0,
-			arg1,
-			arg2,
-		)
-	})
-	return _c
-}
-
-func (_c *mockDoguClient_Delete_Call) Return(err error) *mockDoguClient_Delete_Call {
-	_c.Call.Return(err)
-	return _c
-}
-
-func (_c *mockDoguClient_Delete_Call) RunAndReturn(run func(ctx context.Context, name string, opts v1.DeleteOptions) error) *mockDoguClient_Delete_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// DeleteCollection provides a mock function for the type mockDoguClient
-func (_mock *mockDoguClient) DeleteCollection(ctx context.Context, opts v1.DeleteOptions, listOpts v1.ListOptions) error {
-	ret := _mock.Called(ctx, opts, listOpts)
-
-	if len(ret) == 0 {
-		panic("no return value specified for DeleteCollection")
-	}
-
-	var r0 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, v1.DeleteOptions, v1.ListOptions) error); ok {
-		r0 = returnFunc(ctx, opts, listOpts)
-	} else {
-		r0 = ret.Error(0)
-	}
-	return r0
-}
-
-// mockDoguClient_DeleteCollection_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'DeleteCollection'
-type mockDoguClient_DeleteCollection_Call struct {
-	*mock.Call
-}
-
-// DeleteCollection is a helper method to define mock.On call
-//   - ctx context.Context
-//   - opts v1.DeleteOptions
-//   - listOpts v1.ListOptions
-func (_e *mockDoguClient_Expecter) DeleteCollection(ctx any, opts any, listOpts any) *mockDoguClient_DeleteCollection_Call {
-	return &mockDoguClient_DeleteCollection_Call{Call: _e.mock.On("DeleteCollection", ctx, opts, listOpts)}
-}
-
-func (_c *mockDoguClient_DeleteCollection_Call) Run(run func(ctx context.Context, opts v1.DeleteOptions, listOpts v1.ListOptions)) *mockDoguClient_DeleteCollection_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 context.Context
-		if args[0] != nil {
-			arg0 = args[0].(context.Context)
-		}
-		var arg1 v1.DeleteOptions
-		if args[1] != nil {
-			arg1 = args[1].(v1.DeleteOptions)
-		}
-		var arg2 v1.ListOptions
-		if args[2] != nil {
-			arg2 = args[2].(v1.ListOptions)
-		}
-		run(
-			arg0,
-			arg1,
-			arg2,
-		)
-	})
-	return _c
-}
-
-func (_c *mockDoguClient_DeleteCollection_Call) Return(err error) *mockDoguClient_DeleteCollection_Call {
-	_c.Call.Return(err)
-	return _c
-}
-
-func (_c *mockDoguClient_DeleteCollection_Call) RunAndReturn(run func(ctx context.Context, opts v1.DeleteOptions, listOpts v1.ListOptions) error) *mockDoguClient_DeleteCollection_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
 // Get provides a mock function for the type mockDoguClient
-func (_mock *mockDoguClient) Get(ctx context.Context, name string, opts v1.GetOptions) (*v2.Dogu, error) {
+func (_mock *mockDoguClient) Get(ctx context.Context, name string, opts v1.GetOptions) (*v3beta1.Dogu, error) {
 	ret := _mock.Called(ctx, name, opts)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Get")
 	}
 
-	var r0 *v2.Dogu
+	var r0 *v3beta1.Dogu
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, v1.GetOptions) (*v2.Dogu, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, v1.GetOptions) (*v3beta1.Dogu, error)); ok {
 		return returnFunc(ctx, name, opts)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, v1.GetOptions) *v2.Dogu); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, v1.GetOptions) *v3beta1.Dogu); ok {
 		r0 = returnFunc(ctx, name, opts)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*v2.Dogu)
+			r0 = ret.Get(0).(*v3beta1.Dogu)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string, v1.GetOptions) error); ok {
@@ -314,34 +112,34 @@ func (_c *mockDoguClient_Get_Call) Run(run func(ctx context.Context, name string
 	return _c
 }
 
-func (_c *mockDoguClient_Get_Call) Return(dogu *v2.Dogu, err error) *mockDoguClient_Get_Call {
+func (_c *mockDoguClient_Get_Call) Return(dogu *v3beta1.Dogu, err error) *mockDoguClient_Get_Call {
 	_c.Call.Return(dogu, err)
 	return _c
 }
 
-func (_c *mockDoguClient_Get_Call) RunAndReturn(run func(ctx context.Context, name string, opts v1.GetOptions) (*v2.Dogu, error)) *mockDoguClient_Get_Call {
+func (_c *mockDoguClient_Get_Call) RunAndReturn(run func(ctx context.Context, name string, opts v1.GetOptions) (*v3beta1.Dogu, error)) *mockDoguClient_Get_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // List provides a mock function for the type mockDoguClient
-func (_mock *mockDoguClient) List(ctx context.Context, opts v1.ListOptions) (*v2.DoguList, error) {
+func (_mock *mockDoguClient) List(ctx context.Context, opts v1.ListOptions) (*v3beta1.DoguList, error) {
 	ret := _mock.Called(ctx, opts)
 
 	if len(ret) == 0 {
 		panic("no return value specified for List")
 	}
 
-	var r0 *v2.DoguList
+	var r0 *v3beta1.DoguList
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, v1.ListOptions) (*v2.DoguList, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, v1.ListOptions) (*v3beta1.DoguList, error)); ok {
 		return returnFunc(ctx, opts)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, v1.ListOptions) *v2.DoguList); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, v1.ListOptions) *v3beta1.DoguList); ok {
 		r0 = returnFunc(ctx, opts)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*v2.DoguList)
+			r0 = ret.Get(0).(*v3beta1.DoguList)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, v1.ListOptions) error); ok {
@@ -382,489 +180,12 @@ func (_c *mockDoguClient_List_Call) Run(run func(ctx context.Context, opts v1.Li
 	return _c
 }
 
-func (_c *mockDoguClient_List_Call) Return(doguList *v2.DoguList, err error) *mockDoguClient_List_Call {
+func (_c *mockDoguClient_List_Call) Return(doguList *v3beta1.DoguList, err error) *mockDoguClient_List_Call {
 	_c.Call.Return(doguList, err)
 	return _c
 }
 
-func (_c *mockDoguClient_List_Call) RunAndReturn(run func(ctx context.Context, opts v1.ListOptions) (*v2.DoguList, error)) *mockDoguClient_List_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// Patch provides a mock function for the type mockDoguClient
-func (_mock *mockDoguClient) Patch(ctx context.Context, name string, pt types.PatchType, data []byte, opts v1.PatchOptions, subresources ...string) (*v2.Dogu, error) {
-	var tmpRet mock.Arguments
-	if len(subresources) > 0 {
-		tmpRet = _mock.Called(ctx, name, pt, data, opts, subresources)
-	} else {
-		tmpRet = _mock.Called(ctx, name, pt, data, opts)
-	}
-	ret := tmpRet
-
-	if len(ret) == 0 {
-		panic("no return value specified for Patch")
-	}
-
-	var r0 *v2.Dogu
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, types.PatchType, []byte, v1.PatchOptions, ...string) (*v2.Dogu, error)); ok {
-		return returnFunc(ctx, name, pt, data, opts, subresources...)
-	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, types.PatchType, []byte, v1.PatchOptions, ...string) *v2.Dogu); ok {
-		r0 = returnFunc(ctx, name, pt, data, opts, subresources...)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*v2.Dogu)
-		}
-	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, string, types.PatchType, []byte, v1.PatchOptions, ...string) error); ok {
-		r1 = returnFunc(ctx, name, pt, data, opts, subresources...)
-	} else {
-		r1 = ret.Error(1)
-	}
-	return r0, r1
-}
-
-// mockDoguClient_Patch_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Patch'
-type mockDoguClient_Patch_Call struct {
-	*mock.Call
-}
-
-// Patch is a helper method to define mock.On call
-//   - ctx context.Context
-//   - name string
-//   - pt types.PatchType
-//   - data []byte
-//   - opts v1.PatchOptions
-//   - subresources ...string
-func (_e *mockDoguClient_Expecter) Patch(ctx any, name any, pt any, data any, opts any, subresources ...any) *mockDoguClient_Patch_Call {
-	return &mockDoguClient_Patch_Call{Call: _e.mock.On("Patch",
-		append([]any{ctx, name, pt, data, opts}, subresources...)...)}
-}
-
-func (_c *mockDoguClient_Patch_Call) Run(run func(ctx context.Context, name string, pt types.PatchType, data []byte, opts v1.PatchOptions, subresources ...string)) *mockDoguClient_Patch_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 context.Context
-		if args[0] != nil {
-			arg0 = args[0].(context.Context)
-		}
-		var arg1 string
-		if args[1] != nil {
-			arg1 = args[1].(string)
-		}
-		var arg2 types.PatchType
-		if args[2] != nil {
-			arg2 = args[2].(types.PatchType)
-		}
-		var arg3 []byte
-		if args[3] != nil {
-			arg3 = args[3].([]byte)
-		}
-		var arg4 v1.PatchOptions
-		if args[4] != nil {
-			arg4 = args[4].(v1.PatchOptions)
-		}
-		var arg5 []string
-		var variadicArgs []string
-		if len(args) > 5 {
-			variadicArgs = args[5].([]string)
-		}
-		arg5 = variadicArgs
-		run(
-			arg0,
-			arg1,
-			arg2,
-			arg3,
-			arg4,
-			arg5...,
-		)
-	})
-	return _c
-}
-
-func (_c *mockDoguClient_Patch_Call) Return(result *v2.Dogu, err error) *mockDoguClient_Patch_Call {
-	_c.Call.Return(result, err)
-	return _c
-}
-
-func (_c *mockDoguClient_Patch_Call) RunAndReturn(run func(ctx context.Context, name string, pt types.PatchType, data []byte, opts v1.PatchOptions, subresources ...string) (*v2.Dogu, error)) *mockDoguClient_Patch_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// Update provides a mock function for the type mockDoguClient
-func (_mock *mockDoguClient) Update(ctx context.Context, dogu *v2.Dogu, opts v1.UpdateOptions) (*v2.Dogu, error) {
-	ret := _mock.Called(ctx, dogu, opts)
-
-	if len(ret) == 0 {
-		panic("no return value specified for Update")
-	}
-
-	var r0 *v2.Dogu
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *v2.Dogu, v1.UpdateOptions) (*v2.Dogu, error)); ok {
-		return returnFunc(ctx, dogu, opts)
-	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *v2.Dogu, v1.UpdateOptions) *v2.Dogu); ok {
-		r0 = returnFunc(ctx, dogu, opts)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*v2.Dogu)
-		}
-	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *v2.Dogu, v1.UpdateOptions) error); ok {
-		r1 = returnFunc(ctx, dogu, opts)
-	} else {
-		r1 = ret.Error(1)
-	}
-	return r0, r1
-}
-
-// mockDoguClient_Update_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Update'
-type mockDoguClient_Update_Call struct {
-	*mock.Call
-}
-
-// Update is a helper method to define mock.On call
-//   - ctx context.Context
-//   - dogu *v2.Dogu
-//   - opts v1.UpdateOptions
-func (_e *mockDoguClient_Expecter) Update(ctx any, dogu any, opts any) *mockDoguClient_Update_Call {
-	return &mockDoguClient_Update_Call{Call: _e.mock.On("Update", ctx, dogu, opts)}
-}
-
-func (_c *mockDoguClient_Update_Call) Run(run func(ctx context.Context, dogu *v2.Dogu, opts v1.UpdateOptions)) *mockDoguClient_Update_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 context.Context
-		if args[0] != nil {
-			arg0 = args[0].(context.Context)
-		}
-		var arg1 *v2.Dogu
-		if args[1] != nil {
-			arg1 = args[1].(*v2.Dogu)
-		}
-		var arg2 v1.UpdateOptions
-		if args[2] != nil {
-			arg2 = args[2].(v1.UpdateOptions)
-		}
-		run(
-			arg0,
-			arg1,
-			arg2,
-		)
-	})
-	return _c
-}
-
-func (_c *mockDoguClient_Update_Call) Return(dogu1 *v2.Dogu, err error) *mockDoguClient_Update_Call {
-	_c.Call.Return(dogu1, err)
-	return _c
-}
-
-func (_c *mockDoguClient_Update_Call) RunAndReturn(run func(ctx context.Context, dogu *v2.Dogu, opts v1.UpdateOptions) (*v2.Dogu, error)) *mockDoguClient_Update_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// UpdateSpecWithRetry provides a mock function for the type mockDoguClient
-func (_mock *mockDoguClient) UpdateSpecWithRetry(ctx context.Context, dogu *v2.Dogu, modifySpecFn func(spec v2.DoguSpec) v2.DoguSpec, opts v1.UpdateOptions) (*v2.Dogu, error) {
-	ret := _mock.Called(ctx, dogu, modifySpecFn, opts)
-
-	if len(ret) == 0 {
-		panic("no return value specified for UpdateSpecWithRetry")
-	}
-
-	var r0 *v2.Dogu
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *v2.Dogu, func(spec v2.DoguSpec) v2.DoguSpec, v1.UpdateOptions) (*v2.Dogu, error)); ok {
-		return returnFunc(ctx, dogu, modifySpecFn, opts)
-	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *v2.Dogu, func(spec v2.DoguSpec) v2.DoguSpec, v1.UpdateOptions) *v2.Dogu); ok {
-		r0 = returnFunc(ctx, dogu, modifySpecFn, opts)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*v2.Dogu)
-		}
-	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *v2.Dogu, func(spec v2.DoguSpec) v2.DoguSpec, v1.UpdateOptions) error); ok {
-		r1 = returnFunc(ctx, dogu, modifySpecFn, opts)
-	} else {
-		r1 = ret.Error(1)
-	}
-	return r0, r1
-}
-
-// mockDoguClient_UpdateSpecWithRetry_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UpdateSpecWithRetry'
-type mockDoguClient_UpdateSpecWithRetry_Call struct {
-	*mock.Call
-}
-
-// UpdateSpecWithRetry is a helper method to define mock.On call
-//   - ctx context.Context
-//   - dogu *v2.Dogu
-//   - modifySpecFn func(spec v2.DoguSpec) v2.DoguSpec
-//   - opts v1.UpdateOptions
-func (_e *mockDoguClient_Expecter) UpdateSpecWithRetry(ctx any, dogu any, modifySpecFn any, opts any) *mockDoguClient_UpdateSpecWithRetry_Call {
-	return &mockDoguClient_UpdateSpecWithRetry_Call{Call: _e.mock.On("UpdateSpecWithRetry", ctx, dogu, modifySpecFn, opts)}
-}
-
-func (_c *mockDoguClient_UpdateSpecWithRetry_Call) Run(run func(ctx context.Context, dogu *v2.Dogu, modifySpecFn func(spec v2.DoguSpec) v2.DoguSpec, opts v1.UpdateOptions)) *mockDoguClient_UpdateSpecWithRetry_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 context.Context
-		if args[0] != nil {
-			arg0 = args[0].(context.Context)
-		}
-		var arg1 *v2.Dogu
-		if args[1] != nil {
-			arg1 = args[1].(*v2.Dogu)
-		}
-		var arg2 func(spec v2.DoguSpec) v2.DoguSpec
-		if args[2] != nil {
-			arg2 = args[2].(func(spec v2.DoguSpec) v2.DoguSpec)
-		}
-		var arg3 v1.UpdateOptions
-		if args[3] != nil {
-			arg3 = args[3].(v1.UpdateOptions)
-		}
-		run(
-			arg0,
-			arg1,
-			arg2,
-			arg3,
-		)
-	})
-	return _c
-}
-
-func (_c *mockDoguClient_UpdateSpecWithRetry_Call) Return(result *v2.Dogu, err error) *mockDoguClient_UpdateSpecWithRetry_Call {
-	_c.Call.Return(result, err)
-	return _c
-}
-
-func (_c *mockDoguClient_UpdateSpecWithRetry_Call) RunAndReturn(run func(ctx context.Context, dogu *v2.Dogu, modifySpecFn func(spec v2.DoguSpec) v2.DoguSpec, opts v1.UpdateOptions) (*v2.Dogu, error)) *mockDoguClient_UpdateSpecWithRetry_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// UpdateStatus provides a mock function for the type mockDoguClient
-func (_mock *mockDoguClient) UpdateStatus(ctx context.Context, dogu *v2.Dogu, opts v1.UpdateOptions) (*v2.Dogu, error) {
-	ret := _mock.Called(ctx, dogu, opts)
-
-	if len(ret) == 0 {
-		panic("no return value specified for UpdateStatus")
-	}
-
-	var r0 *v2.Dogu
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *v2.Dogu, v1.UpdateOptions) (*v2.Dogu, error)); ok {
-		return returnFunc(ctx, dogu, opts)
-	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *v2.Dogu, v1.UpdateOptions) *v2.Dogu); ok {
-		r0 = returnFunc(ctx, dogu, opts)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*v2.Dogu)
-		}
-	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *v2.Dogu, v1.UpdateOptions) error); ok {
-		r1 = returnFunc(ctx, dogu, opts)
-	} else {
-		r1 = ret.Error(1)
-	}
-	return r0, r1
-}
-
-// mockDoguClient_UpdateStatus_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UpdateStatus'
-type mockDoguClient_UpdateStatus_Call struct {
-	*mock.Call
-}
-
-// UpdateStatus is a helper method to define mock.On call
-//   - ctx context.Context
-//   - dogu *v2.Dogu
-//   - opts v1.UpdateOptions
-func (_e *mockDoguClient_Expecter) UpdateStatus(ctx any, dogu any, opts any) *mockDoguClient_UpdateStatus_Call {
-	return &mockDoguClient_UpdateStatus_Call{Call: _e.mock.On("UpdateStatus", ctx, dogu, opts)}
-}
-
-func (_c *mockDoguClient_UpdateStatus_Call) Run(run func(ctx context.Context, dogu *v2.Dogu, opts v1.UpdateOptions)) *mockDoguClient_UpdateStatus_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 context.Context
-		if args[0] != nil {
-			arg0 = args[0].(context.Context)
-		}
-		var arg1 *v2.Dogu
-		if args[1] != nil {
-			arg1 = args[1].(*v2.Dogu)
-		}
-		var arg2 v1.UpdateOptions
-		if args[2] != nil {
-			arg2 = args[2].(v1.UpdateOptions)
-		}
-		run(
-			arg0,
-			arg1,
-			arg2,
-		)
-	})
-	return _c
-}
-
-func (_c *mockDoguClient_UpdateStatus_Call) Return(dogu1 *v2.Dogu, err error) *mockDoguClient_UpdateStatus_Call {
-	_c.Call.Return(dogu1, err)
-	return _c
-}
-
-func (_c *mockDoguClient_UpdateStatus_Call) RunAndReturn(run func(ctx context.Context, dogu *v2.Dogu, opts v1.UpdateOptions) (*v2.Dogu, error)) *mockDoguClient_UpdateStatus_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// UpdateStatusWithRetry provides a mock function for the type mockDoguClient
-func (_mock *mockDoguClient) UpdateStatusWithRetry(ctx context.Context, dogu *v2.Dogu, modifyStatusFn func(v2.DoguStatus) v2.DoguStatus, opts v1.UpdateOptions) (*v2.Dogu, error) {
-	ret := _mock.Called(ctx, dogu, modifyStatusFn, opts)
-
-	if len(ret) == 0 {
-		panic("no return value specified for UpdateStatusWithRetry")
-	}
-
-	var r0 *v2.Dogu
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *v2.Dogu, func(v2.DoguStatus) v2.DoguStatus, v1.UpdateOptions) (*v2.Dogu, error)); ok {
-		return returnFunc(ctx, dogu, modifyStatusFn, opts)
-	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *v2.Dogu, func(v2.DoguStatus) v2.DoguStatus, v1.UpdateOptions) *v2.Dogu); ok {
-		r0 = returnFunc(ctx, dogu, modifyStatusFn, opts)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*v2.Dogu)
-		}
-	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *v2.Dogu, func(v2.DoguStatus) v2.DoguStatus, v1.UpdateOptions) error); ok {
-		r1 = returnFunc(ctx, dogu, modifyStatusFn, opts)
-	} else {
-		r1 = ret.Error(1)
-	}
-	return r0, r1
-}
-
-// mockDoguClient_UpdateStatusWithRetry_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UpdateStatusWithRetry'
-type mockDoguClient_UpdateStatusWithRetry_Call struct {
-	*mock.Call
-}
-
-// UpdateStatusWithRetry is a helper method to define mock.On call
-//   - ctx context.Context
-//   - dogu *v2.Dogu
-//   - modifyStatusFn func(v2.DoguStatus) v2.DoguStatus
-//   - opts v1.UpdateOptions
-func (_e *mockDoguClient_Expecter) UpdateStatusWithRetry(ctx any, dogu any, modifyStatusFn any, opts any) *mockDoguClient_UpdateStatusWithRetry_Call {
-	return &mockDoguClient_UpdateStatusWithRetry_Call{Call: _e.mock.On("UpdateStatusWithRetry", ctx, dogu, modifyStatusFn, opts)}
-}
-
-func (_c *mockDoguClient_UpdateStatusWithRetry_Call) Run(run func(ctx context.Context, dogu *v2.Dogu, modifyStatusFn func(v2.DoguStatus) v2.DoguStatus, opts v1.UpdateOptions)) *mockDoguClient_UpdateStatusWithRetry_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 context.Context
-		if args[0] != nil {
-			arg0 = args[0].(context.Context)
-		}
-		var arg1 *v2.Dogu
-		if args[1] != nil {
-			arg1 = args[1].(*v2.Dogu)
-		}
-		var arg2 func(v2.DoguStatus) v2.DoguStatus
-		if args[2] != nil {
-			arg2 = args[2].(func(v2.DoguStatus) v2.DoguStatus)
-		}
-		var arg3 v1.UpdateOptions
-		if args[3] != nil {
-			arg3 = args[3].(v1.UpdateOptions)
-		}
-		run(
-			arg0,
-			arg1,
-			arg2,
-			arg3,
-		)
-	})
-	return _c
-}
-
-func (_c *mockDoguClient_UpdateStatusWithRetry_Call) Return(result *v2.Dogu, err error) *mockDoguClient_UpdateStatusWithRetry_Call {
-	_c.Call.Return(result, err)
-	return _c
-}
-
-func (_c *mockDoguClient_UpdateStatusWithRetry_Call) RunAndReturn(run func(ctx context.Context, dogu *v2.Dogu, modifyStatusFn func(v2.DoguStatus) v2.DoguStatus, opts v1.UpdateOptions) (*v2.Dogu, error)) *mockDoguClient_UpdateStatusWithRetry_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// Watch provides a mock function for the type mockDoguClient
-func (_mock *mockDoguClient) Watch(ctx context.Context, opts v1.ListOptions) (watch.Interface, error) {
-	ret := _mock.Called(ctx, opts)
-
-	if len(ret) == 0 {
-		panic("no return value specified for Watch")
-	}
-
-	var r0 watch.Interface
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, v1.ListOptions) (watch.Interface, error)); ok {
-		return returnFunc(ctx, opts)
-	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, v1.ListOptions) watch.Interface); ok {
-		r0 = returnFunc(ctx, opts)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(watch.Interface)
-		}
-	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, v1.ListOptions) error); ok {
-		r1 = returnFunc(ctx, opts)
-	} else {
-		r1 = ret.Error(1)
-	}
-	return r0, r1
-}
-
-// mockDoguClient_Watch_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Watch'
-type mockDoguClient_Watch_Call struct {
-	*mock.Call
-}
-
-// Watch is a helper method to define mock.On call
-//   - ctx context.Context
-//   - opts v1.ListOptions
-func (_e *mockDoguClient_Expecter) Watch(ctx any, opts any) *mockDoguClient_Watch_Call {
-	return &mockDoguClient_Watch_Call{Call: _e.mock.On("Watch", ctx, opts)}
-}
-
-func (_c *mockDoguClient_Watch_Call) Run(run func(ctx context.Context, opts v1.ListOptions)) *mockDoguClient_Watch_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 context.Context
-		if args[0] != nil {
-			arg0 = args[0].(context.Context)
-		}
-		var arg1 v1.ListOptions
-		if args[1] != nil {
-			arg1 = args[1].(v1.ListOptions)
-		}
-		run(
-			arg0,
-			arg1,
-		)
-	})
-	return _c
-}
-
-func (_c *mockDoguClient_Watch_Call) Return(interfaceParam watch.Interface, err error) *mockDoguClient_Watch_Call {
-	_c.Call.Return(interfaceParam, err)
-	return _c
-}
-
-func (_c *mockDoguClient_Watch_Call) RunAndReturn(run func(ctx context.Context, opts v1.ListOptions) (watch.Interface, error)) *mockDoguClient_Watch_Call {
+func (_c *mockDoguClient_List_Call) RunAndReturn(run func(ctx context.Context, opts v1.ListOptions) (*v3beta1.DoguList, error)) *mockDoguClient_List_Call {
 	_c.Call.Return(run)
 	return _c
 }

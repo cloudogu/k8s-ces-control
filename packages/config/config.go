@@ -10,7 +10,9 @@ import (
 	"github.com/cloudogu/k8s-ces-control/packages/doguAdministration"
 	componentClientV1 "github.com/cloudogu/k8s-component-lib/client"
 	debugClientV1 "github.com/cloudogu/k8s-debug-mode-cr-lib/pkg/client/v1"
-	ecoSystemV2 "github.com/cloudogu/k8s-dogu-lib/v2/client"
+	doguClient "github.com/cloudogu/k8s-dogu-lib/v3/client"
+	doguV2Client "github.com/cloudogu/k8s-dogu-lib/v3/client/typed/api/v2"
+	doguV3beta1Client "github.com/cloudogu/k8s-dogu-lib/v3/client/typed/api/v3beta1"
 	supClientV1 "github.com/cloudogu/k8s-support-archive-lib/client/v1"
 	"sigs.k8s.io/controller-runtime/pkg/log"
 
@@ -34,7 +36,9 @@ const (
 )
 
 type clusterClient struct {
-	ecoSystemV2.EcoSystemV2Interface
+	// Dogus are accessed via v3beta1; DoguRestarts only exist in v2.
+	doguV3beta1Client.DogusGetter
+	doguV2Client.DoguRestartsGetter
 	doguAdministration.BlueprintLister
 	kubernetes.Interface
 	supClientV1.SupportArchiveV1Interface
@@ -66,7 +70,7 @@ func CreateClusterClient() (*clusterClient, error) {
 
 	bluePrintLister := bpoClientSet.EcosystemV1Alpha1().Blueprints(CurrentNamespace)
 
-	doguClient, err := ecoSystemV2.NewForConfig(clusterConfig)
+	doguClientSet, err := doguClient.NewForConfig(clusterConfig)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create dogu client: %w", err)
 	}
@@ -92,7 +96,8 @@ func CreateClusterClient() (*clusterClient, error) {
 	}
 
 	return &clusterClient{
-		EcoSystemV2Interface:       doguClient,
+		DogusGetter:                doguClientSet.DoguV3beta1(),
+		DoguRestartsGetter:         doguClientSet.DoguV2(),
 		BlueprintLister:            bluePrintLister,
 		Interface:                  k8sClient,
 		SupportArchiveV1Interface:  supportArchiveClient,
