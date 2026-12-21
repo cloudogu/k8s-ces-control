@@ -22,7 +22,6 @@ rules:
       - k8s-backup-operator
     verbs:
       - get
-      - list
   - apiGroups:
       - batch
     resources:
