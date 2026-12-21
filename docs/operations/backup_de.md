@@ -38,7 +38,7 @@ Jede Unit wird unabhängig von ihrem Zustand geprüft:
 
 Weitere installierte Dogus und Komponenten spielen keine Rolle. Bei Unit-Backups wird die Blueprint-ID nicht geprüft.
 
-Legacy-Backups haben keine Units und werden als Ganzes nur über die Blueprint-ID geprüft: Die Id des Backups entspricht der
+Legacy-Backups haben keine Units und werden als Ganzes nur über die Blueprint-ID geprüft: Die ID des Backups entspricht der
 des Systems. Fehlende IDs auf beiden Seiten sind erlaubt.
 
 ## Letztes erfolgreiches Backup (`LastSuccessful`)
