@@ -140,7 +140,7 @@ func registerServices(client clusterClient, grpcServer grpc.ServiceRegistrar) {
 	pbMaintenance.RegisterDebugModeServer(grpcServer, debugModeService)
 	supportArchiveService := supportArchive.NewSupportArchiveService(supportArchiveClient, &http.Client{})
 	pbMaintenance.RegisterSupportArchiveServer(grpcServer, supportArchiveService)
-	backupService := backup.NewBackupService(backupClient, restoreClient, backupScheduleClient, componentClient, client, doguClient, cronJobClient, configMapClient)
+	backupService := backup.NewBackupService(backupClient, restoreClient, backupScheduleClient, componentClient, client, doguClient, cronJobClient, configMapClient, repository.NewGlobalConfigRepository(configMapClient))
 
 	pbBackup.RegisterBackupManagementServer(grpcServer, backupService)
 	// health endpoint used to determine the healthiness of the app

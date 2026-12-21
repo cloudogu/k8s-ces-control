@@ -150,39 +150,98 @@ func Test_mapBackup(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := mapBackup(&tt.backup, nil)
+			got := mapBackup(&tt.backup, compatibility{})
+			// compatibility is covered by Test_mapBackup_compatibility
+			for _, u := range got.Units {
+				u.Compatible = false
+			}
 
 			assert.Equal(t, tt.want, backupView{got.Status, got.Outcome, got.BackupCoverage, got.Legacy, got.BlueprintId, got.Units})
 		})
 	}
 }
 
-func Test_mapBackup_compatibleAndRestorable(t *testing.T) {
+type unitCompatibility struct {
+	compatible bool
+	reasons    []string
+}
+
+func Test_mapBackup_compatibility(t *testing.T) {
 	succeeded := condition(backupV1.ConditionSucceeded, metav1.ConditionTrue)
-	incompatible := []string{`blueprint ID differs: backup "bp", system "other"`}
+	ok := unitStatus(backupV1.UnitStateSucceeded)
+	sys := system{blueprintID: "bp", dogus: map[string]string{"cas": "7.1.0-1", "ldap": "2.6.0-1"}, components: map[string]string{"k8s-loki": "3.0.0"}, fqdn: "ces.example", domain: "example"}
+	unitBackup := backupV1.BackupStatus{
+		Conditions:   []metav1.Condition{succeeded},
+		GlobalConfig: &backupV1.GlobalConfigStatus{UnitStatus: ok, FQDN: "ces.example", Domain: "example"},
+		Dogus: []backupV1.DoguUnitStatus{
+			{Name: "cas", Version: "7.0.0-1", UnitStatus: ok},
+			{Name: "ldap", Version: "2.6.0-1", UnitStatus: ok},
+		},
+		Components: &backupV1.ComponentsUnitStatus{UnitStatus: ok, Components: []backupV1.ComponentVersion{{Name: "k8s-loki", Version: "2.9.0"}}},
+	}
+	partiallySucceeded := unitBackup
+	partiallySucceeded.Conditions = []metav1.Condition{condition(backupV1.ConditionSucceeded, metav1.ConditionFalse)}
+	partiallySucceeded.Dogus = partiallySucceeded.Dogus[1:]
+	partiallySucceeded.Components = nil
+
 	tests := []struct {
-		name           string
-		status         backupV1.BackupStatus
-		reasons        []string
-		wantCompatible bool
-		wantRestorable bool
+		name              string
+		backup            backupV1.Backup
+		wantCompatibility backup.Compatibility
+		wantReasons       []string
+		wantUnits         []unitCompatibility
+		wantRestorable    bool
 	}{
-		{name: "compatible succeeded legacy backup", status: backupV1.BackupStatus{Conditions: []metav1.Condition{succeeded}}, wantCompatible: true, wantRestorable: true},
-		{name: "incompatible succeeded legacy backup", status: backupV1.BackupStatus{Conditions: []metav1.Condition{succeeded}}, reasons: incompatible},
-		{name: "compatible partially succeeded backup", status: backupV1.BackupStatus{
-			Conditions:   []metav1.Condition{condition(backupV1.ConditionSucceeded, metav1.ConditionFalse)},
-			GlobalConfig: &backupV1.GlobalConfigStatus{UnitStatus: unitStatus(backupV1.UnitStateSucceeded)},
-			Components:   &backupV1.ComponentsUnitStatus{UnitStatus: unitStatus(backupV1.UnitStateFailed)},
-		}, wantCompatible: true},
-		{name: "compatible in progress backup", status: backupV1.BackupStatus{}, wantCompatible: true},
+		{
+			name: "compatible succeeded legacy backup is restorable",
+			backup: backupV1.Backup{
+				ObjectMeta: metav1.ObjectMeta{Annotations: map[string]string{blueprintIdAnnotation: "bp"}},
+				Status:     backupV1.BackupStatus{Conditions: []metav1.Condition{succeeded}},
+			},
+			wantCompatibility: backup.Compatibility_COMPATIBILITY_COMPATIBLE,
+			wantRestorable:    true,
+		},
+		{
+			name:              "incompatible succeeded legacy backup",
+			backup:            backupV1.Backup{Status: backupV1.BackupStatus{Conditions: []metav1.Condition{succeeded}}},
+			wantCompatibility: backup.Compatibility_COMPATIBILITY_INCOMPATIBLE,
+			wantReasons:       []string{`blueprint ID differs: backup none, system "bp"`},
+		},
+		{
+			name:              "partially compatible succeeded backup reports compatibility per unit and is not restorable",
+			backup:            backupV1.Backup{Status: unitBackup},
+			wantCompatibility: backup.Compatibility_COMPATIBILITY_PARTIALLY_COMPATIBLE,
+			wantReasons: []string{
+				"dogu cas: installed 7.1.0-1, backup 7.0.0-1",
+				"component k8s-loki: installed 3.0.0, backup 2.9.0",
+			},
+			wantUnits: []unitCompatibility{
+				{compatible: true}, // global config
+				{reasons: []string{"dogu cas: installed 7.1.0-1, backup 7.0.0-1"}},
+				{compatible: true}, // ldap
+				{reasons: []string{"component k8s-loki: installed 3.0.0, backup 2.9.0"}},
+			},
+		},
+		{
+			name:              "compatible partially succeeded backup is not fully restorable",
+			backup:            backupV1.Backup{Status: partiallySucceeded},
+			wantCompatibility: backup.Compatibility_COMPATIBILITY_COMPATIBLE,
+			wantUnits:         []unitCompatibility{{compatible: true}, {compatible: true}},
+			wantRestorable:    false,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := mapBackup(&backupV1.Backup{Status: tt.status}, tt.reasons)
+			got := mapBackup(&tt.backup, checkCompatibility(&tt.backup, sys))
 
-			assert.Equal(t, tt.wantCompatible, got.Compatible)
-			assert.Equal(t, tt.reasons, got.IncompatibilityReasons)
-			assert.Equal(t, tt.wantRestorable, got.Restorable)
+			assert.Equal(t, tt.wantCompatibility, got.Compatibility)
+			assert.Equal(t, tt.wantReasons, got.IncompatibilityReasons)
+			var gotUnits []unitCompatibility
+			for _, u := range got.Units {
+				gotUnits = append(gotUnits, unitCompatibility{u.Compatible, u.IncompatibilityReasons})
+			}
+			assert.Equal(t, tt.wantUnits, gotUnits)
+			assert.Equal(t, tt.wantRestorable, got.Restorable) //nolint:staticcheck // deprecated, still read by the old Admin-Dogu
 		})
 	}
 }

@@ -34,10 +34,21 @@ type DefaultBackupService struct {
 	doguLister           doguLister
 	cronJobClient        cronJobClient
 	configmapClient      configmapClient
+	globalConfigGetter   globalConfigGetter
 }
 
 // NewBackupService returns an instance of defaultBackupService.
-func NewBackupService(backupClient backupInterface, restoreClient restoreInterface, backupScheduleClient backupScheduleClient, componentClient componentClient, blueprintLister blueprintLister, doguLister doguLister, cronJobClient cronJobClient, configmapClient configmapClient) *DefaultBackupService {
+func NewBackupService(
+	backupClient backupInterface,
+	restoreClient restoreInterface,
+	backupScheduleClient backupScheduleClient,
+	componentClient componentClient,
+	blueprintLister blueprintLister,
+	doguLister doguLister,
+	cronJobClient cronJobClient,
+	configmapClient configmapClient,
+	globalConfigGetter globalConfigGetter,
+) *DefaultBackupService {
 	return &DefaultBackupService{
 		backupClient:         backupClient,
 		restoreClient:        restoreClient,
@@ -47,6 +58,7 @@ func NewBackupService(backupClient backupInterface, restoreClient restoreInterfa
 		doguLister:           doguLister,
 		cronJobClient:        cronJobClient,
 		configmapClient:      configmapClient,
+		globalConfigGetter:   globalConfigGetter,
 	}
 }
 
@@ -82,7 +94,7 @@ func (s *DefaultBackupService) AllBackups(ctx context.Context, _ *pbBackup.GetAl
 		return nil, fmt.Errorf("failed to list backups: %w", err)
 	}
 
-	blueprintID, installedDogus, err := s.systemState(ctx)
+	sys, err := s.currentSystem(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -93,8 +105,7 @@ func (s *DefaultBackupService) AllBackups(ctx context.Context, _ *pbBackup.GetAl
 		if isDeleting(backup) {
 			continue
 		}
-		reasons := checkForIncompatibilities(backup, blueprintID, installedDogus)
-		backups = append(backups, mapBackup(backup, reasons))
+		backups = append(backups, mapBackup(backup, checkCompatibility(backup, sys)))
 	}
 	return &pbBackup.GetAllBackupsResponse{Backups: backups}, nil
 }
@@ -111,12 +122,12 @@ func (s *DefaultBackupService) LastSuccessful(ctx context.Context, _ *pbBackup.L
 		return nil, status.Error(codes.NotFound, "no successful full backup found")
 	}
 
-	blueprintID, installedDogus, err := s.systemState(ctx)
+	sys, err := s.currentSystem(ctx)
 	if err != nil {
 		return nil, err
 	}
 
-	return mapBackup(backup, checkForIncompatibilities(backup, blueprintID, installedDogus)), nil
+	return mapBackup(backup, checkCompatibility(backup, sys)), nil
 }
 
 func newestSuccessfulFullBackup(backups []v1.Backup) *v1.Backup {
@@ -136,17 +147,38 @@ func newestSuccessfulFullBackup(backups []v1.Backup) *v1.Backup {
 	return newest
 }
 
-// systemState returns blueprintId and installed dogus.
-func (s *DefaultBackupService) systemState(ctx context.Context) (blueprintID string, installedDogus map[string]string, err error) {
-	blueprintID, err = s.systemBlueprintID(ctx)
+func (s *DefaultBackupService) currentSystem(ctx context.Context) (system, error) {
+	blueprintID, err := s.systemBlueprintID(ctx)
 	if err != nil {
-		return "", nil, err
+		return system{}, err
 	}
-	installedDogus, err = s.installedDoguVersions(ctx)
+	dogus, err := s.installedDoguVersions(ctx)
 	if err != nil {
-		return "", nil, err
+		return system{}, err
 	}
-	return blueprintID, installedDogus, nil
+	components, err := s.installedComponentVersions(ctx)
+	if err != nil {
+		return system{}, err
+	}
+	globalConfig, err := s.globalConfigGetter.Get(ctx)
+	if err != nil {
+		return system{}, fmt.Errorf("failed to get global config: %w", err)
+	}
+	fqdn, _ := globalConfig.Get("fqdn")
+	domain, _ := globalConfig.Get("domain")
+	return system{blueprintID: blueprintID, dogus: dogus, components: components, fqdn: string(fqdn), domain: string(domain)}, nil
+}
+
+func (s *DefaultBackupService) installedComponentVersions(ctx context.Context) (map[string]string, error) {
+	list, err := s.componentClient.List(ctx, metav1.ListOptions{})
+	if err != nil {
+		return nil, fmt.Errorf("failed to list components: %w", err)
+	}
+	versions := make(map[string]string, len(list.Items))
+	for _, component := range list.Items {
+		versions[component.Name] = component.Status.InstalledVersion
+	}
+	return versions, nil
 }
 
 func (s *DefaultBackupService) installedDoguVersions(ctx context.Context) (map[string]string, error) {
@@ -185,6 +217,12 @@ func (s *DefaultBackupService) CreateRestore(ctx context.Context, request *pbBac
 	if err != nil {
 		return nil, fmt.Errorf("failed to get backup: %w", err)
 	}
+	if isDeleting(backup) {
+		return nil, status.Errorf(codes.FailedPrecondition, "backup %s is being deleted", request.BackupId)
+	}
+	if backupOutcome(backup) == pbBackup.Outcome_OUTCOME_IN_PROGRESS {
+		return nil, status.Errorf(codes.FailedPrecondition, "backup %s is still in progress", request.BackupId)
+	}
 
 	available := backupAvailableUnits(&backup.Status)
 	invalidSelections := checkForInvalidSelections(request.Selection, available)
@@ -192,12 +230,12 @@ func (s *DefaultBackupService) CreateRestore(ctx context.Context, request *pbBac
 		return nil, status.Errorf(codes.InvalidArgument, "invalid selection for backup %s: %s", request.BackupId, strings.Join(invalidSelections, "; "))
 	}
 
-	blueprintID, installedDogus, err := s.systemState(ctx)
+	sys, err := s.currentSystem(ctx)
 	if err != nil {
 		return nil, err
 	}
 
-	incompatibilities := checkForIncompatibilities(backup, blueprintID, installedDogus)
+	incompatibilities := checkCompatibility(backup, sys).selectedReasons(request.Selection)
 	if len(incompatibilities) > 0 {
 		return nil, status.Errorf(codes.FailedPrecondition, "backup %s is incompatible with the system: %s", request.BackupId, strings.Join(incompatibilities, "; "))
 	}
