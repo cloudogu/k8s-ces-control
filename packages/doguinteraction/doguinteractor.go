@@ -12,8 +12,11 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
-// fieldManager is the field manager under which k8s-ces-control claims fields of Dogu CRs via Server-Side Apply.
-const fieldManager = "k8s-ces-control"
+// Field managers under which k8s-ces-control claims fields of Dogu CRs via Server-Side Apply.
+const (
+	stateFieldManager    = "k8s-ces-control-state"
+	logLevelFieldManager = "k8s-ces-control-loglevel"
+)
 
 var errEmptyDoguName = errors.New("dogu name must not be empty")
 
@@ -54,7 +57,7 @@ func (d *Interactor) setStopped(ctx context.Context, doguName string, stopped bo
 	}
 
 	doguApplyConfig := v3beta1ac.Dogu(doguName, d.namespace).WithSpec(v3beta1ac.DoguSpec().WithStopped(stopped))
-	if _, err := d.doguClient.Apply(ctx, doguApplyConfig, metav1.ApplyOptions{FieldManager: fieldManager, Force: true}); err != nil {
+	if _, err := d.doguClient.Apply(ctx, doguApplyConfig, metav1.ApplyOptions{FieldManager: stateFieldManager, Force: true}); err != nil {
 		action := "start"
 		if stopped {
 			action = "stop"

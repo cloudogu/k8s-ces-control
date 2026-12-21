@@ -139,7 +139,7 @@ func (d *Interactor) setV3LogLevel(ctx context.Context, dogu *v3beta1.Dogu, leve
 
 	mappedValue := map[string]string{v3LogLevelMappedValueKey: strings.ToLower(level.String())}
 	doguApplyConfig := v3beta1ac.Dogu(doguName, d.namespace).WithSpec(v3beta1ac.DoguSpec().WithMappedValues(mappedValue))
-	if _, err := d.doguClient.Apply(ctx, doguApplyConfig, metav1.ApplyOptions{FieldManager: fieldManager, Force: true}); err != nil {
+	if _, err := d.doguClient.Apply(ctx, doguApplyConfig, metav1.ApplyOptions{FieldManager: logLevelFieldManager, Force: true}); err != nil {
 		return fmt.Errorf("unable to set log level of V3 dogu %s: %w", doguName, err)
 	}
 

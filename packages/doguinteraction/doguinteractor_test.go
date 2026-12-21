@@ -62,7 +62,7 @@ func TestInteractor_StartDogu(t *testing.T) {
 	t.Run("should apply only stopped=false with field manager k8s-ces-control and force", func(t *testing.T) {
 		// given
 		expectedConfig := v3beta1ac.Dogu("postgresql", "ecosystem").WithSpec(v3beta1ac.DoguSpec().WithStopped(false))
-		expectedOpts := metav1.ApplyOptions{FieldManager: "k8s-ces-control", Force: true}
+		expectedOpts := metav1.ApplyOptions{FieldManager: "k8s-ces-control-state", Force: true}
 		doguClientMock := newMockDoguClient(t)
 		doguClientMock.EXPECT().Apply(testCtx, expectedConfig, expectedOpts).Return(&v3beta1.Dogu{}, nil)
 		sut := &Interactor{doguClient: doguClientMock, namespace: "ecosystem"}
@@ -106,7 +106,7 @@ func TestInteractor_StopDogu(t *testing.T) {
 	t.Run("should apply only stopped=true with field manager k8s-ces-control and force", func(t *testing.T) {
 		// given
 		expectedConfig := v3beta1ac.Dogu("postgresql", "ecosystem").WithSpec(v3beta1ac.DoguSpec().WithStopped(true))
-		expectedOpts := metav1.ApplyOptions{FieldManager: "k8s-ces-control", Force: true}
+		expectedOpts := metav1.ApplyOptions{FieldManager: "k8s-ces-control-state", Force: true}
 		doguClientMock := newMockDoguClient(t)
 		doguClientMock.EXPECT().Apply(testCtx, expectedConfig, expectedOpts).Return(&v3beta1.Dogu{}, nil)
 		sut := &Interactor{doguClient: doguClientMock, namespace: "ecosystem"}

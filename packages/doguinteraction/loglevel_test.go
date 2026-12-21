@@ -210,7 +210,7 @@ func TestInteractor_SetLogLevel(t *testing.T) {
 	t.Run("should apply only the lower case mapped value mainLogLevel of a V3 dogu without restart", func(t *testing.T) {
 		// given
 		expectedConfig := v3beta1ac.Dogu("test", "ecosystem").WithSpec(v3beta1ac.DoguSpec().WithMappedValues(map[string]string{"mainLogLevel": "debug"}))
-		expectedOpts := metav1.ApplyOptions{FieldManager: "k8s-ces-control", Force: true}
+		expectedOpts := metav1.ApplyOptions{FieldManager: "k8s-ces-control-loglevel", Force: true}
 		doguClientMock := newMockDoguClient(t)
 		doguClientMock.EXPECT().Get(testCtx, "test", metav1.GetOptions{}).Return(v3DoguWithDescriptor(descriptorWithConfigurableKeys("mainLogLevel")), nil)
 		doguClientMock.EXPECT().Apply(testCtx, expectedConfig, expectedOpts).Return(&v3beta1.Dogu{}, nil)
