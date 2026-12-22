@@ -11,7 +11,7 @@ import (
 	"github.com/cloudogu/k8s-backup-lib/applyconfiguration/api/v1"
 	"github.com/cloudogu/k8s-blueprint-lib/v3/api/v3"
 	v12 "github.com/cloudogu/k8s-component-lib/api/v1"
-	"github.com/cloudogu/k8s-dogu-lib/v2/api/v2"
+	"github.com/cloudogu/k8s-dogu-lib/v3/api/v3beta1"
 	"github.com/cloudogu/k8s-registry-lib/config"
 	mock "github.com/stretchr/testify/mock"
 	v13 "k8s.io/api/batch/v1"
@@ -549,15 +549,13 @@ func (_c *mockBackupInterface_List_Call) RunAndReturn(run func(ctx context.Conte
 
 // Patch provides a mock function for the type mockBackupInterface
 func (_mock *mockBackupInterface) Patch(ctx context.Context, name string, pt types.PatchType, data []byte, opts v10.PatchOptions, subresources ...string) (*v11.Backup, error) {
-	// string
-	_va := make([]any, len(subresources))
-	for _i := range subresources {
-		_va[_i] = subresources[_i]
+	var tmpRet mock.Arguments
+	if len(subresources) > 0 {
+		tmpRet = _mock.Called(ctx, name, pt, data, opts, subresources)
+	} else {
+		tmpRet = _mock.Called(ctx, name, pt, data, opts)
 	}
-	var _ca []any
-	_ca = append(_ca, ctx, name, pt, data, opts)
-	_ca = append(_ca, _va...)
-	ret := _mock.Called(_ca...)
+	ret := tmpRet
 
 	if len(ret) == 0 {
 		panic("no return value specified for Patch")
@@ -623,11 +621,9 @@ func (_c *mockBackupInterface_Patch_Call) Run(run func(ctx context.Context, name
 			arg4 = args[4].(v10.PatchOptions)
 		}
 		var arg5 []string
-		variadicArgs := make([]string, len(args)-5)
-		for i, a := range args[5:] {
-			if a != nil {
-				variadicArgs[i] = a.(string)
-			}
+		var variadicArgs []string
+		if len(args) > 5 {
+			variadicArgs = args[5].([]string)
 		}
 		arg5 = variadicArgs
 		run(
@@ -1396,15 +1392,13 @@ func (_c *mockRestoreInterface_List_Call) RunAndReturn(run func(ctx context.Cont
 
 // Patch provides a mock function for the type mockRestoreInterface
 func (_mock *mockRestoreInterface) Patch(ctx context.Context, name string, pt types.PatchType, data []byte, opts v10.PatchOptions, subresources ...string) (*v11.Restore, error) {
-	// string
-	_va := make([]any, len(subresources))
-	for _i := range subresources {
-		_va[_i] = subresources[_i]
+	var tmpRet mock.Arguments
+	if len(subresources) > 0 {
+		tmpRet = _mock.Called(ctx, name, pt, data, opts, subresources)
+	} else {
+		tmpRet = _mock.Called(ctx, name, pt, data, opts)
 	}
-	var _ca []any
-	_ca = append(_ca, ctx, name, pt, data, opts)
-	_ca = append(_ca, _va...)
-	ret := _mock.Called(_ca...)
+	ret := tmpRet
 
 	if len(ret) == 0 {
 		panic("no return value specified for Patch")
@@ -1470,11 +1464,9 @@ func (_c *mockRestoreInterface_Patch_Call) Run(run func(ctx context.Context, nam
 			arg4 = args[4].(v10.PatchOptions)
 		}
 		var arg5 []string
-		variadicArgs := make([]string, len(args)-5)
-		for i, a := range args[5:] {
-			if a != nil {
-				variadicArgs[i] = a.(string)
-			}
+		var variadicArgs []string
+		if len(args) > 5 {
+			variadicArgs = args[5].([]string)
 		}
 		arg5 = variadicArgs
 		run(
@@ -1856,23 +1848,23 @@ func (_m *mockDoguLister) EXPECT() *mockDoguLister_Expecter {
 }
 
 // List provides a mock function for the type mockDoguLister
-func (_mock *mockDoguLister) List(ctx context.Context, opts v10.ListOptions) (*v2.DoguList, error) {
+func (_mock *mockDoguLister) List(ctx context.Context, opts v10.ListOptions) (*v3beta1.DoguList, error) {
 	ret := _mock.Called(ctx, opts)
 
 	if len(ret) == 0 {
 		panic("no return value specified for List")
 	}
 
-	var r0 *v2.DoguList
+	var r0 *v3beta1.DoguList
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, v10.ListOptions) (*v2.DoguList, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, v10.ListOptions) (*v3beta1.DoguList, error)); ok {
 		return returnFunc(ctx, opts)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, v10.ListOptions) *v2.DoguList); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, v10.ListOptions) *v3beta1.DoguList); ok {
 		r0 = returnFunc(ctx, opts)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*v2.DoguList)
+			r0 = ret.Get(0).(*v3beta1.DoguList)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, v10.ListOptions) error); ok {
@@ -1913,12 +1905,12 @@ func (_c *mockDoguLister_List_Call) Run(run func(ctx context.Context, opts v10.L
 	return _c
 }
 
-func (_c *mockDoguLister_List_Call) Return(doguList *v2.DoguList, err error) *mockDoguLister_List_Call {
+func (_c *mockDoguLister_List_Call) Return(doguList *v3beta1.DoguList, err error) *mockDoguLister_List_Call {
 	_c.Call.Return(doguList, err)
 	return _c
 }
 
-func (_c *mockDoguLister_List_Call) RunAndReturn(run func(ctx context.Context, opts v10.ListOptions) (*v2.DoguList, error)) *mockDoguLister_List_Call {
+func (_c *mockDoguLister_List_Call) RunAndReturn(run func(ctx context.Context, opts v10.ListOptions) (*v3beta1.DoguList, error)) *mockDoguLister_List_Call {
 	_c.Call.Return(run)
 	return _c
 }

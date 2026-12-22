@@ -11,7 +11,8 @@ import (
 	"github.com/cloudogu/k8s-blueprint-lib/v3/api/v3"
 	"github.com/cloudogu/k8s-component-lib/client"
 	v112 "github.com/cloudogu/k8s-debug-mode-cr-lib/pkg/client/v1"
-	client0 "github.com/cloudogu/k8s-dogu-lib/v2/client"
+	v20 "github.com/cloudogu/k8s-dogu-lib/v3/client/typed/api/v2"
+	"github.com/cloudogu/k8s-dogu-lib/v3/client/typed/api/v3beta1"
 	v124 "github.com/cloudogu/k8s-support-archive-lib/client/v1"
 	mock "github.com/stretchr/testify/mock"
 	v11 "k8s.io/api/core/v1"
@@ -532,15 +533,13 @@ func (_c *mockConfigMapInterface_List_Call) RunAndReturn(run func(ctx context.Co
 
 // Patch provides a mock function for the type mockConfigMapInterface
 func (_mock *mockConfigMapInterface) Patch(ctx context.Context, name string, pt types.PatchType, data []byte, opts v10.PatchOptions, subresources ...string) (*v11.ConfigMap, error) {
-	// string
-	_va := make([]any, len(subresources))
-	for _i := range subresources {
-		_va[_i] = subresources[_i]
+	var tmpRet mock.Arguments
+	if len(subresources) > 0 {
+		tmpRet = _mock.Called(ctx, name, pt, data, opts, subresources)
+	} else {
+		tmpRet = _mock.Called(ctx, name, pt, data, opts)
 	}
-	var _ca []any
-	_ca = append(_ca, ctx, name, pt, data, opts)
-	_ca = append(_ca, _va...)
-	ret := _mock.Called(_ca...)
+	ret := tmpRet
 
 	if len(ret) == 0 {
 		panic("no return value specified for Patch")
@@ -606,11 +605,9 @@ func (_c *mockConfigMapInterface_Patch_Call) Run(run func(ctx context.Context, n
 			arg4 = args[4].(v10.PatchOptions)
 		}
 		var arg5 []string
-		variadicArgs := make([]string, len(args)-5)
-		for i, a := range args[5:] {
-			if a != nil {
-				variadicArgs[i] = a.(string)
-			}
+		var variadicArgs []string
+		if len(args) > 5 {
+			variadicArgs = args[5].([]string)
 		}
 		arg5 = variadicArgs
 		run(
@@ -3613,19 +3610,19 @@ func (_c *mockClusterClient_DiscoveryV1beta1_Call) RunAndReturn(run func() v1bet
 }
 
 // DoguRestarts provides a mock function for the type mockClusterClient
-func (_mock *mockClusterClient) DoguRestarts(namespace string) client0.DoguRestartInterface {
+func (_mock *mockClusterClient) DoguRestarts(namespace string) v20.DoguRestartInterface {
 	ret := _mock.Called(namespace)
 
 	if len(ret) == 0 {
 		panic("no return value specified for DoguRestarts")
 	}
 
-	var r0 client0.DoguRestartInterface
-	if returnFunc, ok := ret.Get(0).(func(string) client0.DoguRestartInterface); ok {
+	var r0 v20.DoguRestartInterface
+	if returnFunc, ok := ret.Get(0).(func(string) v20.DoguRestartInterface); ok {
 		r0 = returnFunc(namespace)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(client0.DoguRestartInterface)
+			r0 = ret.Get(0).(v20.DoguRestartInterface)
 		}
 	}
 	return r0
@@ -3655,30 +3652,30 @@ func (_c *mockClusterClient_DoguRestarts_Call) Run(run func(namespace string)) *
 	return _c
 }
 
-func (_c *mockClusterClient_DoguRestarts_Call) Return(doguRestartInterface client0.DoguRestartInterface) *mockClusterClient_DoguRestarts_Call {
+func (_c *mockClusterClient_DoguRestarts_Call) Return(doguRestartInterface v20.DoguRestartInterface) *mockClusterClient_DoguRestarts_Call {
 	_c.Call.Return(doguRestartInterface)
 	return _c
 }
 
-func (_c *mockClusterClient_DoguRestarts_Call) RunAndReturn(run func(namespace string) client0.DoguRestartInterface) *mockClusterClient_DoguRestarts_Call {
+func (_c *mockClusterClient_DoguRestarts_Call) RunAndReturn(run func(namespace string) v20.DoguRestartInterface) *mockClusterClient_DoguRestarts_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Dogus provides a mock function for the type mockClusterClient
-func (_mock *mockClusterClient) Dogus(namespace string) client0.DoguInterface {
+func (_mock *mockClusterClient) Dogus(namespace string) v3beta1.DoguInterface {
 	ret := _mock.Called(namespace)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Dogus")
 	}
 
-	var r0 client0.DoguInterface
-	if returnFunc, ok := ret.Get(0).(func(string) client0.DoguInterface); ok {
+	var r0 v3beta1.DoguInterface
+	if returnFunc, ok := ret.Get(0).(func(string) v3beta1.DoguInterface); ok {
 		r0 = returnFunc(namespace)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(client0.DoguInterface)
+			r0 = ret.Get(0).(v3beta1.DoguInterface)
 		}
 	}
 	return r0
@@ -3708,12 +3705,12 @@ func (_c *mockClusterClient_Dogus_Call) Run(run func(namespace string)) *mockClu
 	return _c
 }
 
-func (_c *mockClusterClient_Dogus_Call) Return(doguInterface client0.DoguInterface) *mockClusterClient_Dogus_Call {
+func (_c *mockClusterClient_Dogus_Call) Return(doguInterface v3beta1.DoguInterface) *mockClusterClient_Dogus_Call {
 	_c.Call.Return(doguInterface)
 	return _c
 }
 
-func (_c *mockClusterClient_Dogus_Call) RunAndReturn(run func(namespace string) client0.DoguInterface) *mockClusterClient_Dogus_Call {
+func (_c *mockClusterClient_Dogus_Call) RunAndReturn(run func(namespace string) v3beta1.DoguInterface) *mockClusterClient_Dogus_Call {
 	_c.Call.Return(run)
 	return _c
 }

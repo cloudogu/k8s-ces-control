@@ -1,40 +1,15 @@
 # Debug-Mode
 
-Die Informationen zum Debug-Mode, wie zum Beispiel Log-Level, werden im Gegensatz zu `cesappd` anders gespeichert.
-Für diese Informationen existiert eine Registry in der Configmap `debug-mode-registry`.
-Diese wird beim Aktivieren erstellt und beim Deaktivieren wieder gelöscht.
+Der Debug-Mode wird über die Custom Resource `DebugMode` mit dem Namen `debug-mode` gesteuert.
+`k8s-ces-control` legt diese Ressource beim Aktivieren an bzw. aktualisiert sie und setzt beim Deaktivieren
+den Deaktivierungszeitpunkt auf „jetzt“. Das eigentliche Umschalten der Log-Level übernimmt der
+Debug-Mode-Operator.
 
-## Werte, die in der Registry enthalten sind:
+* Aktivieren: `spec.deactivateTimestamp` wird auf „jetzt + Timer“ gesetzt. Wird die Ressource neu angelegt, ist
+  `spec.targetLogLevel` `DEBUG`.
+* Deaktivieren: `spec.deactivateTimestamp` wird auf „jetzt“ gesetzt.
+* Status: Der Debug-Mode gilt als aktiv, solange `status.phase` nicht `Completed` ist. Eine Fehlermeldung wird aus
+  der Condition `Failed` gelesen.
 
-### enabled
-
-* YAML-Key: `enabled`
-* Typ: `bool`
-* Notwendige Konfiguration
-* Beschreibung: Gibt an, ob der Debug-Mode aktiviert oder deaktiviert ist.
-* Beispiel: `true`
-
-### disable-at-timestamp
-
-* YAML-Key: `disable-at-timestamp`
-* Typ: `string`
-* Notwendige Konfiguration
-* Beschreibung: Gibt an, wann der Debug-Mode automatisch wieder deaktiviert wird.
-* Beispiel: `10 Nov 23 10:48 UTC`
-
-> **Hinweis:** Der String ist ein Zeitstempel formatiert nach RFC822. Es wird in regelmäßigen Takt dieser Key abgefragt und entschieden, ob der Debug-Mode deaktiviert werden kann.
-
-### dogus
-
-* YAML-Key: `dogus`
-* Typ: `map[string]string`
-* Notwendige Konfiguration
-* Beschreibung: Gibt die Log-Level an, die die Dogus vor der Aktivierung des Debug-Modes hatten.
-* Beispiel:
-```yaml
-ldap: "ERROR"
-cas: ""
-postfix: "INFO"
-```
-
-> **Hinweis:** Hatte ein Dogu keinen expliziten Wert als Log-Level konfiguriert wird ein leerer String `""` als Wert verwendet.
+> **Hinweis:** Die frühere Registry in der ConfigMap `debug-mode-registry` wird nicht mehr verwendet und kann gelöscht
+> werden.

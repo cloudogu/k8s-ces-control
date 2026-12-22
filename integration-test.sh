@@ -1,6 +1,6 @@
 #!/bin/bash
 set -eEuo pipefail
-trap '__error_handing__ $? $LINENO' ERR
+trap '__error_handling__ $? $LINENO' ERR
 
 # This file is responsible to test the k8s-ces-control feature in integration with the whole cluster.
 # To run this script a local cluster is needed.
@@ -309,6 +309,31 @@ testSupportArchive_Create() {
 
   # Use only the first new archive
   local firstArchive="${newlyCapturedArchives[0]}"
+
+  # The support-archive-operator runs its collectors asynchronously and sets status.downloadPath when the archive is
+  # ready. How long this takes depends on Loki, Prometheus and the cluster load, so wait for it instead of a fixed sleep.
+  local supportArchiveReadyTimeoutSeconds=180
+  local supportArchiveReadyIntervalSeconds=5
+  local waitedSeconds=0
+  local downloadPath=""
+  echo "Waiting up to ${supportArchiveReadyTimeoutSeconds}s for support archive ${firstArchive} to be ready..."
+  while true; do
+    downloadPath="$(${KUBECTL_BIN_PATH} get supportarchive "${firstArchive}" -o jsonpath='{.status.downloadPath}' 2>/dev/null || echo "")"
+    if [[ -n "${downloadPath}" ]]; then
+      echo "Support archive ${firstArchive} is ready after ${waitedSeconds}s"
+      break
+    fi
+    if (( waitedSeconds >= supportArchiveReadyTimeoutSeconds )); then
+      echo "Test: [Support-Archive-Create] Check if support archive is ready: Failed! (Timeout after ${supportArchiveReadyTimeoutSeconds}s)"
+      ${KUBECTL_BIN_PATH} get supportarchive "${firstArchive}" -o yaml 2>/dev/null || true
+      addFailingTestCase "Support-Archive-Create-Ready" "Support archive ${firstArchive} has no download path after ${supportArchiveReadyTimeoutSeconds}s."
+      echo "Deleting temporary file ${tempArchiveFile}..."
+      rm -f "${tempArchiveFile}"
+      return
+    fi
+    sleep "${supportArchiveReadyIntervalSeconds}"
+    waitedSeconds=$(( waitedSeconds + supportArchiveReadyIntervalSeconds ))
+  done
 
   # Get the JSON response from grpcurl
   local createSupportArchiveJson

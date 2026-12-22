@@ -3,10 +3,8 @@ package doguAdministration
 import (
 	"context"
 
-	common "github.com/cloudogu/ces-commons-lib/dogu"
-	"github.com/cloudogu/cesapp-lib/core"
 	v3 "github.com/cloudogu/k8s-blueprint-lib/v3/api/v3"
-	"github.com/cloudogu/k8s-registry-lib/config"
+	"github.com/cloudogu/k8s-ces-control/packages/doguinteraction"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
@@ -14,11 +12,12 @@ type BlueprintLister interface {
 	List(ctx context.Context, opts metav1.ListOptions) (*v3.BlueprintList, error)
 }
 
-type doguDescriptorGetter interface {
-	// GetCurrentOfAll retrieves the specs of all dogus' currently installed versions.
-	GetCurrentOfAll(ctx context.Context) ([]*core.Dogu, error)
+type installedDoguLister interface {
+	// List returns all installed dogus.
+	List(ctx context.Context) ([]doguinteraction.Dogu, error)
 }
-type doguInterActor interface {
+
+type doguLifecycle interface {
 	// StartDogu starts the specified dogu
 	StartDogu(ctx context.Context, doguName string) error
 	// StopDogu stops the specified dogu
@@ -27,9 +26,7 @@ type doguInterActor interface {
 	RestartDogu(ctx context.Context, doguName string) error
 }
 
-//nolint:unused
-//goland:noinspection GoUnusedType
-type doguConfigRepository interface {
-	Get(context.Context, common.SimpleName) (config.DoguConfig, error)
-	Update(context.Context, config.DoguConfig) (config.DoguConfig, error)
+type doguLogLevelGetter interface {
+	// GetLogLevel returns the log level currently set for the specified dogu.
+	GetLogLevel(ctx context.Context, doguName string) (doguinteraction.LogLevel, error)
 }

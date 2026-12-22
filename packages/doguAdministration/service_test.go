@@ -8,11 +8,9 @@ import (
 
 	"github.com/cloudogu/ces-control-api/generated/doguAdministration"
 	"github.com/cloudogu/ces-control-api/generated/types"
-	"github.com/cloudogu/cesapp-lib/core"
 	blueprintcrv3 "github.com/cloudogu/k8s-blueprint-lib/v3/api/v3"
-	"github.com/cloudogu/k8s-ces-control/packages/logging"
+	"github.com/cloudogu/k8s-ces-control/packages/doguinteraction"
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -24,44 +22,29 @@ var testCtx = context.TODO()
 func TestNewDoguAdministrationServer(t *testing.T) {
 	t.Run("server should not be empty", func(t *testing.T) {
 		// given
-		descriptorGetter := newMockDoguDescriptorGetter(t)
 		bluePrintListerMock := NewMockBlueprintLister(t)
-		doguInterActorMock := newMockDoguInterActor(t)
-		loggingMock := newMockLogService(t)
+		listerMock := newMockInstalledDoguLister(t)
+		lifecycleMock := newMockDoguLifecycle(t)
+		logLevelGetterMock := newMockDoguLogLevelGetter(t)
 
 		// when
-		actual := NewDoguAdministrationServer(
-			bluePrintListerMock,
-			descriptorGetter,
-			doguInterActorMock,
-			loggingMock,
-		)
+		actual := NewDoguAdministrationServer(bluePrintListerMock, listerMock, lifecycleMock, logLevelGetterMock)
 
 		// then
 		assert.NotEmpty(t, actual)
 		assert.Equal(t, bluePrintListerMock, actual.blueprintLister)
-		assert.Equal(t, descriptorGetter, actual.doguDescriptorGetter)
-		assert.Equal(t, doguInterActorMock, actual.doguInterActor)
-		assert.Equal(t, loggingMock, actual.loggingService)
+		assert.Equal(t, listerMock, actual.installedDoguLister)
+		assert.Equal(t, lifecycleMock, actual.doguLifecycle)
+		assert.Equal(t, logLevelGetterMock, actual.doguLogLevelGetter)
 	})
 }
 
 func Test_server_GetDoguList(t *testing.T) {
 	t.Run("should return empty response for empty dogu list", func(t *testing.T) {
 		// given
-		descriptorGetter := newMockDoguDescriptorGetter(t)
-		bluePrintListerMock := NewMockBlueprintLister(t)
-		doguInterActorMock := newMockDoguInterActor(t)
-		loggingMock := newMockLogService(t)
-
-		descriptorGetter.EXPECT().GetCurrentOfAll(testCtx).Return(make([]*core.Dogu, 0), nil)
-
-		sut := &server{
-			blueprintLister:      bluePrintListerMock,
-			doguDescriptorGetter: descriptorGetter,
-			doguInterActor:       doguInterActorMock,
-			loggingService:       loggingMock,
-		}
+		listerMock := newMockInstalledDoguLister(t)
+		listerMock.EXPECT().List(testCtx).Return([]doguinteraction.Dogu{}, nil)
+		sut := &server{installedDoguLister: listerMock}
 
 		// when
 		actual, err := sut.GetDoguList(testCtx, nil)
@@ -70,21 +53,12 @@ func Test_server_GetDoguList(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, &doguAdministration.DoguListResponse{}, actual)
 	})
-	t.Run("should fail to get dogu.jsons from registry", func(t *testing.T) {
+
+	t.Run("should fail to list the installed dogus", func(t *testing.T) {
 		// given
-		descriptorGetter := newMockDoguDescriptorGetter(t)
-		bluePrintListerMock := NewMockBlueprintLister(t)
-		doguInterActorMock := newMockDoguInterActor(t)
-		loggingMock := newMockLogService(t)
-
-		descriptorGetter.EXPECT().GetCurrentOfAll(testCtx).Return(nil, assert.AnError)
-
-		sut := &server{
-			blueprintLister:      bluePrintListerMock,
-			doguDescriptorGetter: descriptorGetter,
-			doguInterActor:       doguInterActorMock,
-			loggingService:       loggingMock,
-		}
+		listerMock := newMockInstalledDoguLister(t)
+		listerMock.EXPECT().List(testCtx).Return(nil, assert.AnError)
+		sut := &server{installedDoguLister: listerMock}
 
 		// when
 		actual, err := sut.GetDoguList(testCtx, nil)
@@ -93,40 +67,20 @@ func Test_server_GetDoguList(t *testing.T) {
 		require.Error(t, err)
 		assert.Nil(t, actual)
 		assert.ErrorIs(t, err, assert.AnError)
-		assert.ErrorContains(t, err, "failed to get dogu registry")
+		assert.ErrorContains(t, err, "failed to list installed dogus")
 	})
-	t.Run("should succeed", func(t *testing.T) {
+
+	t.Run("should map the installed dogus with their log level", func(t *testing.T) {
 		// given
-		descriptorGetter := newMockDoguDescriptorGetter(t)
-		bluePrintListerMock := NewMockBlueprintLister(t)
-		doguInterActorMock := newMockDoguInterActor(t)
-		loggingMock := newMockLogService(t)
-
-		descriptorGetter.EXPECT().GetCurrentOfAll(testCtx).Return([]*core.Dogu{
-			{
-				Name:        "ns1/will-succeed",
-				DisplayName: "WillSucceed",
-				Version:     "1.2.3-2",
-				Description: "asdf",
-				Tags:        []string{"example"},
-			},
-			{
-				Name:        "ns2/will-succeed-too",
-				DisplayName: "WillSucceedToo",
-				Version:     "3.2.1-1",
-				Description: "qwert",
-				Tags:        []string{"example", "banana"},
-			},
+		listerMock := newMockInstalledDoguLister(t)
+		listerMock.EXPECT().List(testCtx).Return([]doguinteraction.Dogu{
+			{Name: "will-succeed", DisplayName: "WillSucceed", Version: "1.2.3-2", Description: "asdf", Tags: []string{"example"}, Category: "Development Apps"},
+			{Name: "will-succeed-too", DisplayName: "WillSucceedToo", Version: "3.2.1-1", Description: "qwert", Tags: []string{"example", "banana"}},
 		}, nil)
-
-		loggingMock.EXPECT().GetLogLevel(mock.Anything, mock.Anything).Return(logging.LevelDebug, nil)
-
-		sut := &server{
-			blueprintLister:      bluePrintListerMock,
-			doguDescriptorGetter: descriptorGetter,
-			doguInterActor:       doguInterActorMock,
-			loggingService:       loggingMock,
-		}
+		logLevelGetterMock := newMockDoguLogLevelGetter(t)
+		logLevelGetterMock.EXPECT().GetLogLevel(testCtx, "will-succeed").Return(doguinteraction.LevelDebug, nil)
+		logLevelGetterMock.EXPECT().GetLogLevel(testCtx, "will-succeed-too").Return(doguinteraction.LevelError, assert.AnError)
+		sut := &server{installedDoguLister: listerMock, doguLogLevelGetter: logLevelGetterMock}
 
 		// when
 		actual, err := sut.GetDoguList(testCtx, nil)
@@ -135,22 +89,30 @@ func Test_server_GetDoguList(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, &doguAdministration.DoguListResponse{
 			Dogus: []*doguAdministration.Dogu{
-				{
-					Name:        "will-succeed",
-					DisplayName: "WillSucceed",
-					Version:     "1.2.3-2",
-					Description: "asdf",
-					Tags:        []string{"example"},
-					LogLevel:    "DEBUG",
-				},
-				{
-					Name:        "will-succeed-too",
-					DisplayName: "WillSucceedToo",
-					Version:     "3.2.1-1",
-					Description: "qwert",
-					Tags:        []string{"example", "banana"},
-					LogLevel:    "DEBUG",
-				},
+				{Name: "will-succeed", DisplayName: "WillSucceed", Version: "1.2.3-2", Description: "asdf", Tags: []string{"example"}, LogLevel: "DEBUG", Category: "Development Apps"},
+				{Name: "will-succeed-too", DisplayName: "WillSucceedToo", Version: "3.2.1-1", Description: "qwert", Tags: []string{"example", "banana"}, LogLevel: "ERROR"},
+			},
+		}, actual)
+	})
+
+	t.Run("should map a V3 dogu with unknown log level", func(t *testing.T) {
+		// given
+		listerMock := newMockInstalledDoguLister(t)
+		listerMock.EXPECT().List(testCtx).Return([]doguinteraction.Dogu{
+			{Name: "grafana", DisplayName: "Grafana", Version: "12.1.0", Description: "Dashboards", Tags: []string{"monitoring", "warp"}, Category: "Monitoring", DoguApiVersion: doguinteraction.DoguApiVersionV3, HasMetadata: true},
+		}, nil)
+		logLevelGetterMock := newMockDoguLogLevelGetter(t)
+		logLevelGetterMock.EXPECT().GetLogLevel(testCtx, "grafana").Return(doguinteraction.LevelUnknown, nil)
+		sut := &server{installedDoguLister: listerMock, doguLogLevelGetter: logLevelGetterMock}
+
+		// when
+		actual, err := sut.GetDoguList(testCtx, nil)
+
+		// then
+		require.NoError(t, err)
+		assert.Equal(t, &doguAdministration.DoguListResponse{
+			Dogus: []*doguAdministration.Dogu{
+				{Name: "grafana", DisplayName: "Grafana", Version: "12.1.0", Description: "Dashboards", Tags: []string{"monitoring", "warp"}, LogLevel: "UNKNOWN", Category: "Monitoring"},
 			},
 		}, actual)
 	})
@@ -159,12 +121,10 @@ func Test_server_GetDoguList(t *testing.T) {
 func Test_server_StartDogu(t *testing.T) {
 	t.Run("should fail if dogu name is empty", func(t *testing.T) {
 		// given
-		descriptorGetter := newMockDoguDescriptorGetter(t)
 		bluePrintListerMock := NewMockBlueprintLister(t)
 
 		sut := &server{
-			doguDescriptorGetter: descriptorGetter,
-			blueprintLister:      bluePrintListerMock,
+			blueprintLister: bluePrintListerMock,
 		}
 		request := &doguAdministration.DoguAdministrationRequest{DoguName: ""}
 
@@ -179,11 +139,11 @@ func Test_server_StartDogu(t *testing.T) {
 
 	t.Run("should fail to start dogu", func(t *testing.T) {
 		// given
-		doguInterActorMock := newMockDoguInterActor(t)
+		doguInterActorMock := newMockDoguLifecycle(t)
 		doguInterActorMock.EXPECT().StartDogu(testCtx, "my-dogu").Return(assert.AnError)
 
 		sut := &server{
-			doguInterActor: doguInterActorMock,
+			doguLifecycle: doguInterActorMock,
 		}
 		request := &doguAdministration.DoguAdministrationRequest{DoguName: "my-dogu"}
 
@@ -194,15 +154,16 @@ func Test_server_StartDogu(t *testing.T) {
 		require.Error(t, err)
 		assert.Equal(t, &types.BasicResponse{}, actual)
 		assert.ErrorContains(t, err, assert.AnError.Error())
+		assert.Equal(t, codes.Internal, status.Code(err))
 	})
 
 	t.Run("should succeed", func(t *testing.T) {
 		// given
-		doguInterActorMock := newMockDoguInterActor(t)
+		doguInterActorMock := newMockDoguLifecycle(t)
 		doguInterActorMock.EXPECT().StartDogu(testCtx, "my-dogu").Return(nil)
 
 		sut := &server{
-			doguInterActor: doguInterActorMock,
+			doguLifecycle: doguInterActorMock,
 		}
 		request := &doguAdministration.DoguAdministrationRequest{DoguName: "my-dogu"}
 
@@ -219,10 +180,8 @@ func Test_server_StopDogu(t *testing.T) {
 	t.Run("should fail if dogu name is empty", func(t *testing.T) {
 		// given
 		bluePrintListerMock := NewMockBlueprintLister(t)
-		descriptorGetter := newMockDoguDescriptorGetter(t)
 		sut := &server{
-			doguDescriptorGetter: descriptorGetter,
-			blueprintLister:      bluePrintListerMock,
+			blueprintLister: bluePrintListerMock,
 		}
 		request := &doguAdministration.DoguAdministrationRequest{DoguName: ""}
 
@@ -237,11 +196,11 @@ func Test_server_StopDogu(t *testing.T) {
 
 	t.Run("should fail to stop dogu", func(t *testing.T) {
 		// given
-		doguInterActorMock := newMockDoguInterActor(t)
+		doguInterActorMock := newMockDoguLifecycle(t)
 		doguInterActorMock.EXPECT().StopDogu(testCtx, "my-dogu").Return(assert.AnError)
 
 		sut := &server{
-			doguInterActor: doguInterActorMock,
+			doguLifecycle: doguInterActorMock,
 		}
 		request := &doguAdministration.DoguAdministrationRequest{DoguName: "my-dogu"}
 
@@ -252,15 +211,16 @@ func Test_server_StopDogu(t *testing.T) {
 		require.Error(t, err)
 		assert.Equal(t, &types.BasicResponse{}, actual)
 		assert.ErrorContains(t, err, assert.AnError.Error())
+		assert.Equal(t, codes.Internal, status.Code(err))
 	})
 
 	t.Run("should succeed", func(t *testing.T) {
 		// given
-		doguInterActorMock := newMockDoguInterActor(t)
+		doguInterActorMock := newMockDoguLifecycle(t)
 		doguInterActorMock.EXPECT().StopDogu(testCtx, "my-dogu").Return(nil)
 
 		sut := &server{
-			doguInterActor: doguInterActorMock,
+			doguLifecycle: doguInterActorMock,
 		}
 		request := &doguAdministration.DoguAdministrationRequest{DoguName: "my-dogu"}
 
@@ -277,10 +237,8 @@ func Test_server_RestartDogu(t *testing.T) {
 	t.Run("should fail if dogu name is empty", func(t *testing.T) {
 		// given
 		bluePrintListerMock := NewMockBlueprintLister(t)
-		descriptorGetter := newMockDoguDescriptorGetter(t)
 		sut := &server{
-			doguDescriptorGetter: descriptorGetter,
-			blueprintLister:      bluePrintListerMock,
+			blueprintLister: bluePrintListerMock,
 		}
 		request := &doguAdministration.DoguAdministrationRequest{DoguName: ""}
 
@@ -295,11 +253,11 @@ func Test_server_RestartDogu(t *testing.T) {
 
 	t.Run("should fail to restart dogu", func(t *testing.T) {
 		// given
-		doguInterActorMock := newMockDoguInterActor(t)
+		doguInterActorMock := newMockDoguLifecycle(t)
 		doguInterActorMock.EXPECT().RestartDogu(testCtx, "my-dogu").Return(assert.AnError)
 
 		sut := &server{
-			doguInterActor: doguInterActorMock,
+			doguLifecycle: doguInterActorMock,
 		}
 		request := &doguAdministration.DoguAdministrationRequest{DoguName: "my-dogu"}
 
@@ -310,15 +268,16 @@ func Test_server_RestartDogu(t *testing.T) {
 		require.Error(t, err)
 		assert.Equal(t, &types.BasicResponse{}, actual)
 		assert.ErrorContains(t, err, assert.AnError.Error())
+		assert.Equal(t, codes.Internal, status.Code(err))
 	})
 
 	t.Run("should succeed", func(t *testing.T) {
 		// given
-		doguInterActorMock := newMockDoguInterActor(t)
+		doguInterActorMock := newMockDoguLifecycle(t)
 		doguInterActorMock.EXPECT().RestartDogu(testCtx, "my-dogu").Return(nil)
 
 		sut := &server{
-			doguInterActor: doguInterActorMock,
+			doguLifecycle: doguInterActorMock,
 		}
 		request := &doguAdministration.DoguAdministrationRequest{DoguName: "my-dogu"}
 
@@ -339,9 +298,8 @@ func Test_server_GetBlueprintId(t *testing.T) {
 		bluePrintListerMock.EXPECT().List(ctx, metav1.ListOptions{}).Return(nil, errors.New("testError"))
 
 		sut := &server{
-			doguDescriptorGetter: newMockDoguDescriptorGetter(t),
-			blueprintLister:      bluePrintListerMock,
-			doguInterActor:       newMockDoguInterActor(t),
+			blueprintLister: bluePrintListerMock,
+			doguLifecycle:   newMockDoguLifecycle(t),
 		}
 
 		request := &doguAdministration.DoguBlueprinitIdRequest{}
@@ -360,9 +318,8 @@ func Test_server_GetBlueprintId(t *testing.T) {
 			Return(&blueprintcrv3.BlueprintList{Items: make([]blueprintcrv3.Blueprint, 0)}, nil)
 
 		sut := &server{
-			doguDescriptorGetter: newMockDoguDescriptorGetter(t),
-			blueprintLister:      bluePrintListerMock,
-			doguInterActor:       newMockDoguInterActor(t),
+			blueprintLister: bluePrintListerMock,
+			doguLifecycle:   newMockDoguLifecycle(t),
 		}
 
 		request := &doguAdministration.DoguBlueprinitIdRequest{}
@@ -387,9 +344,8 @@ func Test_server_GetBlueprintId(t *testing.T) {
 			}}, nil)
 
 		sut := &server{
-			doguDescriptorGetter: newMockDoguDescriptorGetter(t),
-			blueprintLister:      bluePrintListerMock,
-			doguInterActor:       newMockDoguInterActor(t),
+			blueprintLister: bluePrintListerMock,
+			doguLifecycle:   newMockDoguLifecycle(t),
 		}
 
 		request := &doguAdministration.DoguBlueprinitIdRequest{}
@@ -413,9 +369,8 @@ func Test_server_GetBlueprintId(t *testing.T) {
 			}}, nil)
 
 		sut := &server{
-			doguDescriptorGetter: newMockDoguDescriptorGetter(t),
-			blueprintLister:      bluePrintListerMock,
-			doguInterActor:       newMockDoguInterActor(t),
+			blueprintLister: bluePrintListerMock,
+			doguLifecycle:   newMockDoguLifecycle(t),
 		}
 
 		request := &doguAdministration.DoguBlueprinitIdRequest{}
@@ -442,9 +397,8 @@ func Test_server_GetBlueprintId(t *testing.T) {
 			}}, nil)
 
 		sut := &server{
-			doguDescriptorGetter: newMockDoguDescriptorGetter(t),
-			blueprintLister:      bluePrintListerMock,
-			doguInterActor:       newMockDoguInterActor(t),
+			blueprintLister: bluePrintListerMock,
+			doguLifecycle:   newMockDoguLifecycle(t),
 		}
 
 		request := &doguAdministration.DoguBlueprinitIdRequest{}
@@ -474,9 +428,8 @@ func Test_server_GetBlueprintId(t *testing.T) {
 			}}, nil)
 
 		sut := &server{
-			doguDescriptorGetter: newMockDoguDescriptorGetter(t),
-			blueprintLister:      bluePrintListerMock,
-			doguInterActor:       newMockDoguInterActor(t),
+			blueprintLister: bluePrintListerMock,
+			doguLifecycle:   newMockDoguLifecycle(t),
 		}
 
 		request := &doguAdministration.DoguBlueprinitIdRequest{}

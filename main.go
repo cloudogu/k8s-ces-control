@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"fmt"
 	"net"
 	"net/http"
@@ -102,7 +101,7 @@ func registerServices(client clusterClient, grpcServer grpc.ServiceRegistrar) {
 	)
 
 	configMapClient := client.CoreV1().ConfigMaps(config.CurrentNamespace)
-	doguDescriptorGetter := util.NewDoguGetter(
+	localDoguRegistry := util.NewDoguGetter(
 		dogu.NewDoguVersionRegistry(configMapClient),
 		dogu.NewLocalDoguDescriptorRepository(configMapClient),
 	)
@@ -112,7 +111,7 @@ func registerServices(client clusterClient, grpcServer grpc.ServiceRegistrar) {
 	doguClient := client.Dogus(config.CurrentNamespace)
 	doguRestartClient := client.DoguRestarts(config.CurrentNamespace)
 
-	doguInterActor := doguinteraction.NewDefaultDoguInterActor(doguConfig, doguClient, doguRestartClient, doguDescriptorGetter)
+	doguInteractor := doguinteraction.New(config.CurrentNamespace, doguClient, doguRestartClient, localDoguRegistry, doguConfig)
 
 	supportArchiveClient := client.SupportArchives(config.CurrentNamespace)
 
@@ -124,25 +123,17 @@ func registerServices(client clusterClient, grpcServer grpc.ServiceRegistrar) {
 
 	debugModeClient := client.DebugMode(config.CurrentNamespace)
 
-	loggingService := logging.NewLoggingService(
-		lokiLogProvider,
-		doguConfig,
-		doguInterActor,
-		doguDescriptorGetter,
-		client.Dogus(config.CurrentNamespace),
-	)
+	loggingService := logging.NewLoggingService(lokiLogProvider, doguInteractor)
 
-	doguAdministrationServer := doguAdministration.NewDoguAdministrationServer(client, doguDescriptorGetter, doguInterActor, loggingService)
+	doguAdministrationServer := doguAdministration.NewDoguAdministrationServer(client, doguInteractor, doguInteractor, doguInteractor)
 
 	pbLogging.RegisterDoguLogMessagesServer(grpcServer, loggingService)
 	pbDoguAdministration.RegisterDoguAdministrationServer(grpcServer, doguAdministrationServer)
-	pgHealth.RegisterDoguHealthServer(grpcServer, doguHealth.NewDoguHealthService(client.Dogus(config.CurrentNamespace)))
-	debugModeService := pbDebug.NewDebugModeService(debugModeClient, doguInterActor, doguConfig, doguDescriptorGetter, client, config.CurrentNamespace)
+	pgHealth.RegisterDoguHealthServer(grpcServer, doguHealth.NewDoguHealthService(doguClient))
+	debugModeService := pbDebug.NewDebugModeService(debugModeClient)
 	pbMaintenance.RegisterDebugModeServer(grpcServer, debugModeService)
 	supportArchiveService := supportArchive.NewSupportArchiveService(supportArchiveClient, &http.Client{})
 	pbMaintenance.RegisterSupportArchiveServer(grpcServer, supportArchiveService)
-	watcher := pbDebug.NewDefaultConfigMapRegistryWatcher(configMapClient, debugModeService)
-	watcher.StartWatch(context.Background())
 	backupService := backup.NewBackupService(backupClient, restoreClient, backupScheduleClient, componentClient, client, doguClient, cronJobClient, configMapClient, repository.NewGlobalConfigRepository(configMapClient))
 
 	pbBackup.RegisterBackupManagementServer(grpcServer, backupService)

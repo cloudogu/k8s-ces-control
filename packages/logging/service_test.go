@@ -4,16 +4,13 @@ import (
 	"archive/zip"
 	"bytes"
 	"context"
-	"errors"
+	"fmt"
 	"io"
 	"testing"
 	"time"
 
-	common "github.com/cloudogu/ces-commons-lib/dogu"
 	pb "github.com/cloudogu/ces-control-api/generated/logging"
-	"github.com/cloudogu/cesapp-lib/core"
-	v2 "github.com/cloudogu/k8s-dogu-lib/v2/api/v2"
-	"github.com/cloudogu/k8s-registry-lib/config"
+	"github.com/cloudogu/k8s-ces-control/packages/doguinteraction"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
@@ -28,7 +25,7 @@ func TestNewLoggingService(t *testing.T) {
 		llp := &LokiLogProvider{}
 
 		// when
-		sut := NewLoggingService(llp, newMockDoguConfigRepository(t), newMockDoguRestarter(t), newMockDoguDescriptorGetter(t), newMockDoguGetter(t))
+		sut := NewLoggingService(llp, newMockDoguLogLevelSetter(t))
 
 		// then
 		require.NotNil(t, sut)
@@ -162,10 +159,6 @@ func Test_GetForDogu(t *testing.T) {
 		// given
 		mockedLogProvider := newMockLogProvider(t)
 		mockedDoguLogServer := newMockDoguLogMessagesServer(t)
-		mockedDoguConfigRepository := newMockDoguConfigRepository(t)
-		mockedDoguRestarter := newMockDoguRestarter(t)
-		mockedDescriptionGetter := newMockDoguDescriptorGetter(t)
-		mockedDoguGetter := newMockDoguGetter(t)
 
 		logLines := []logLine{
 			{timestamp: time.Unix(0, 1655722130600667903), value: `{"log":"Mon Jun 20 10:48:50 UTC 2022 -- Logging1\n","stream":"stdout","time":"2022-06-20T10:48:50.432098057Z"}`},
@@ -176,7 +169,7 @@ func Test_GetForDogu(t *testing.T) {
 
 		mockedDoguLogServer.EXPECT().Send(mock.Anything).Return(nil)
 
-		sut := NewLoggingService(mockedLogProvider, mockedDoguConfigRepository, mockedDoguRestarter, mockedDescriptionGetter, mockedDoguGetter)
+		sut := NewLoggingService(mockedLogProvider, newMockDoguLogLevelSetter(t))
 
 		// when
 		request := &pb.DoguLogMessageRequest{
@@ -195,10 +188,6 @@ func Test_QueryForDogu(t *testing.T) {
 		// given
 		mockedLogProvider := newMockLogProvider(t)
 		mockedDoguLogServer := newMockDoguLogMessagesQueryServer(t)
-		mockedDoguConfigRepository := newMockDoguConfigRepository(t)
-		mockedDoguRestarter := newMockDoguRestarter(t)
-		mockedDescriptionGetter := newMockDoguDescriptorGetter(t)
-		mockedDoguGetter := newMockDoguGetter(t)
 
 		start := time.Unix(1711616504, 0).UTC()
 		end := time.Unix(1712131304, 0).UTC()
@@ -215,7 +204,7 @@ func Test_QueryForDogu(t *testing.T) {
 		mockedDoguLogServer.EXPECT().Send(&pb.DoguLogMessage{Timestamp: timestamppb.New(logLines[1].timestamp), Message: logLines[1].value}).Return(nil)
 		mockedDoguLogServer.EXPECT().Send(&pb.DoguLogMessage{Timestamp: timestamppb.New(logLines[2].timestamp), Message: logLines[2].value}).Return(nil)
 
-		sut := NewLoggingService(mockedLogProvider, mockedDoguConfigRepository, mockedDoguRestarter, mockedDescriptionGetter, mockedDoguGetter)
+		sut := NewLoggingService(mockedLogProvider, newMockDoguLogLevelSetter(t))
 
 		// when
 		request := &pb.DoguLogMessageQueryRequest{
@@ -234,10 +223,6 @@ func Test_QueryForDogu(t *testing.T) {
 		// given
 		mockedLogProvider := newMockLogProvider(t)
 		mockedDoguLogServer := newMockDoguLogMessagesQueryServer(t)
-		mockedDoguConfigRepository := newMockDoguConfigRepository(t)
-		mockedDoguRestarter := newMockDoguRestarter(t)
-		mockedDescriptionGetter := newMockDoguDescriptorGetter(t)
-		mockedDoguGetter := newMockDoguGetter(t)
 
 		logLines := []logLine{
 			{timestamp: time.Unix(0, 1655722130600667903), value: `{"log":"Mon Jun 20 10:48:50 UTC 2022 -- Logging1\n","stream":"stdout","time":"2022-06-20T10:48:50.432098057Z"}`},
@@ -250,7 +235,7 @@ func Test_QueryForDogu(t *testing.T) {
 		mockedDoguLogServer.EXPECT().Send(&pb.DoguLogMessage{Timestamp: timestamppb.New(logLines[1].timestamp), Message: logLines[1].value}).Return(nil)
 		mockedDoguLogServer.EXPECT().Send(&pb.DoguLogMessage{Timestamp: timestamppb.New(logLines[2].timestamp), Message: logLines[2].value}).Return(nil)
 
-		sut := NewLoggingService(mockedLogProvider, mockedDoguConfigRepository, mockedDoguRestarter, mockedDescriptionGetter, mockedDoguGetter)
+		sut := NewLoggingService(mockedLogProvider, newMockDoguLogLevelSetter(t))
 
 		// when
 		request := &pb.DoguLogMessageQueryRequest{
@@ -269,12 +254,8 @@ func Test_QueryForDogu(t *testing.T) {
 		// given
 		mockedLogProvider := newMockLogProvider(t)
 		mockedDoguLogServer := newMockDoguLogMessagesQueryServer(t)
-		mockedDoguConfigRepository := newMockDoguConfigRepository(t)
-		mockedDoguRestarter := newMockDoguRestarter(t)
-		mockedDescriptionGetter := newMockDoguDescriptorGetter(t)
-		mockedDoguGetter := newMockDoguGetter(t)
 
-		sut := NewLoggingService(mockedLogProvider, mockedDoguConfigRepository, mockedDoguRestarter, mockedDescriptionGetter, mockedDoguGetter)
+		sut := NewLoggingService(mockedLogProvider, newMockDoguLogLevelSetter(t))
 
 		// when
 		request := &pb.DoguLogMessageQueryRequest{
@@ -291,10 +272,6 @@ func Test_QueryForDogu(t *testing.T) {
 		// given
 		mockedLogProvider := newMockLogProvider(t)
 		mockedDoguLogServer := newMockDoguLogMessagesQueryServer(t)
-		mockedDoguConfigRepository := newMockDoguConfigRepository(t)
-		mockedDoguRestarter := newMockDoguRestarter(t)
-		mockedDescriptionGetter := newMockDoguDescriptorGetter(t)
-		mockedDoguGetter := newMockDoguGetter(t)
 
 		start := time.Unix(1711616504, 0).UTC()
 		end := time.Unix(1712131304, 0).UTC()
@@ -302,7 +279,7 @@ func Test_QueryForDogu(t *testing.T) {
 
 		mockedLogProvider.EXPECT().queryLogs("my-dogu", start, end, filter).Return(nil, assert.AnError)
 
-		sut := NewLoggingService(mockedLogProvider, mockedDoguConfigRepository, mockedDoguRestarter, mockedDescriptionGetter, mockedDoguGetter)
+		sut := NewLoggingService(mockedLogProvider, newMockDoguLogLevelSetter(t))
 
 		// when
 		request := &pb.DoguLogMessageQueryRequest{
@@ -322,10 +299,6 @@ func Test_QueryForDogu(t *testing.T) {
 		// given
 		mockedLogProvider := newMockLogProvider(t)
 		mockedDoguLogServer := newMockDoguLogMessagesQueryServer(t)
-		mockedDoguConfigRepository := newMockDoguConfigRepository(t)
-		mockedDoguRestarter := newMockDoguRestarter(t)
-		mockedDescriptionGetter := newMockDoguDescriptorGetter(t)
-		mockedDoguGetter := newMockDoguGetter(t)
 
 		start := time.Unix(1711616504, 0).UTC()
 		end := time.Unix(1712131304, 0).UTC()
@@ -341,7 +314,7 @@ func Test_QueryForDogu(t *testing.T) {
 		mockedDoguLogServer.EXPECT().Send(&pb.DoguLogMessage{Timestamp: timestamppb.New(logLines[0].timestamp), Message: logLines[0].value}).Return(nil)
 		mockedDoguLogServer.EXPECT().Send(&pb.DoguLogMessage{Timestamp: timestamppb.New(logLines[1].timestamp), Message: logLines[1].value}).Return(assert.AnError)
 
-		sut := NewLoggingService(mockedLogProvider, mockedDoguConfigRepository, mockedDoguRestarter, mockedDescriptionGetter, mockedDoguGetter)
+		sut := NewLoggingService(mockedLogProvider, newMockDoguLogLevelSetter(t))
 
 		// when
 		request := &pb.DoguLogMessageQueryRequest{
@@ -358,384 +331,84 @@ func Test_QueryForDogu(t *testing.T) {
 	})
 }
 
-func TestLoggingService_SetLogLevel(t *testing.T) {
-	tests := []struct {
-		name           string
-		req            *pb.LogLevelRequest
-		xResponse      bool
-		xResponseCode  codes.Code
-		actualLogLevel LogLevel // default: ERROR
+func TestLoggingService_ApplyLogLevelWithRestart(t *testing.T) {
+	levels := []struct {
+		proto    pb.LogLevel
+		expected doguinteraction.LogLevel
 	}{
-		{
-			name: "Set LogLevel DEBUG",
-			req: &pb.LogLevelRequest{
-				DoguName: "test",
-				LogLevel: pb.LogLevel_DEBUG,
-			},
-			xResponse:     true,
-			xResponseCode: codes.OK,
-		},
-		{
-			name: "Set LogLevel INFO",
-			req: &pb.LogLevelRequest{
-				DoguName: "test",
-				LogLevel: pb.LogLevel_INFO,
-			},
-			xResponse:     true,
-			xResponseCode: codes.OK,
-		},
-		{
-			name: "Set LogLevel WARN",
-			req: &pb.LogLevelRequest{
-				DoguName: "test",
-				LogLevel: pb.LogLevel_WARN,
-			},
-			xResponse:     true,
-			xResponseCode: codes.OK,
-		},
-		{
-			name: "Set LogLevel ERROR",
-			req: &pb.LogLevelRequest{
-				DoguName: "test",
-				LogLevel: pb.LogLevel_ERROR,
-			},
-			xResponse:      true,
-			xResponseCode:  codes.OK,
-			actualLogLevel: LevelDebug,
-		},
-		{
-			name: "Set wrong LogLevel",
-			req: &pb.LogLevelRequest{
-				DoguName: "test",
-				LogLevel: 4,
-			},
-			xResponse:     false,
-			xResponseCode: codes.InvalidArgument,
-		},
-		{
-			name: "Empty dogu name",
-			req: &pb.LogLevelRequest{
-				DoguName: "",
-				LogLevel: pb.LogLevel_DEBUG,
-			},
-			xResponse:     false,
-			xResponseCode: codes.InvalidArgument,
-		},
+		{pb.LogLevel_DEBUG, doguinteraction.LevelDebug},
+		{pb.LogLevel_INFO, doguinteraction.LevelInfo},
+		{pb.LogLevel_WARN, doguinteraction.LevelWarn},
+		{pb.LogLevel_ERROR, doguinteraction.LevelError},
 	}
+	for _, level := range levels {
+		t.Run("should set log level "+level.proto.String(), func(t *testing.T) {
+			// given
+			setterMock := newMockDoguLogLevelSetter(t)
+			setterMock.EXPECT().SetLogLevel(context.TODO(), "test", level.expected).Return(nil)
+			sut := NewLoggingService(newMockLogProvider(t), setterMock)
 
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			mockedLogProvider := newMockLogProvider(t)
-			mockedDoguConfigRepository := newMockDoguConfigRepository(t)
-			mockedDoguRestarter := newMockDoguRestarter(t)
-			mockedDescriptionGetter := newMockDoguDescriptorGetter(t)
-			mockedDoguGetter := newMockDoguGetter(t)
+			// when
+			resp, err := sut.ApplyLogLevelWithRestart(context.TODO(), &pb.LogLevelRequest{DoguName: "test", LogLevel: level.proto})
 
-			if tc.xResponse {
-				mockedDoguConfigRepository.EXPECT().Get(context.TODO(), mock.Anything).Return(config.CreateDoguConfig(common.SimpleName(tc.req.DoguName), config.Entries{"logging/root": config.Value(tc.actualLogLevel.String())}), nil)
-				mockedDoguConfigRepository.EXPECT().Update(context.TODO(), mock.Anything).RunAndReturn(func(_a0 context.Context, doguConfig config.DoguConfig) (config.DoguConfig, error) {
-					get, b := doguConfig.Get("logging/root")
-					require.True(t, b)
-					assert.Equal(t, tc.req.LogLevel.String(), get.String())
-
-					return doguConfig, nil
-				})
-
-				mockedDoguGetter.EXPECT().Get(mock.Anything, mock.Anything, mock.Anything).Return(&v2.Dogu{
-					Spec: v2.DoguSpec{
-						Stopped: false,
-					},
-				}, nil)
-
-				mockedDoguRestarter.EXPECT().RestartDogu(mock.Anything, mock.Anything).Return(nil)
-			}
-
-			sut := NewLoggingService(mockedLogProvider, mockedDoguConfigRepository, mockedDoguRestarter, mockedDescriptionGetter, mockedDoguGetter)
-
-			resp, err := sut.ApplyLogLevelWithRestart(context.TODO(), tc.req)
-
-			assert.Equal(t, tc.xResponse, resp != nil)
-			assert.Equal(t, tc.xResponseCode, status.Code(err))
-
-			if !tc.xResponse {
-				mockedDoguConfigRepository.AssertNotCalled(t, "Get", mock.Anything)
-				mockedDoguRestarter.AssertNotCalled(t, "RestartDogu", mock.Anything, mock.Anything)
-			}
+			// then
+			require.NoError(t, err)
+			assert.NotNil(t, resp)
 		})
 	}
 
-	t.Run("Get log level from default config", func(t *testing.T) {
-		mockedLogProvider := newMockLogProvider(t)
-		mockedDoguConfigRepository := newMockDoguConfigRepository(t)
-		mockedDoguRestarter := newMockDoguRestarter(t)
-		mockedDescriptionGetter := newMockDoguDescriptorGetter(t)
-		mockedDoguGetter := newMockDoguGetter(t)
-
-		mockedDoguConfigRepository.EXPECT().Get(context.TODO(), mock.Anything).Return(config.CreateDoguConfig("test", config.Entries{}), nil)
-		mockedDoguConfigRepository.EXPECT().Update(context.TODO(), mock.Anything).RunAndReturn(func(_a0 context.Context, doguConfig config.DoguConfig) (config.DoguConfig, error) {
-			get, b := doguConfig.Get("logging/root")
-			require.True(t, b)
-			assert.Equal(t, LevelDebug.String(), get.String())
-
-			return doguConfig, nil
-		})
-		mockedDescriptionGetter.EXPECT().GetCurrent(mock.Anything, mock.Anything).Return(&core.Dogu{
-			Name: "test",
-			Configuration: []core.ConfigurationField{
-				{
-					Name:    "logging/root",
-					Default: "WARN",
-				},
-			},
-		}, nil)
-
-		mockedDoguGetter.EXPECT().Get(mock.Anything, mock.Anything, mock.Anything).Return(&v2.Dogu{
-			Spec: v2.DoguSpec{
-				Stopped: false,
-			},
-		}, nil)
-
-		mockedDoguRestarter.EXPECT().RestartDogu(mock.Anything, mock.Anything).Return(nil)
-
-		sut := NewLoggingService(mockedLogProvider, mockedDoguConfigRepository, mockedDoguRestarter, mockedDescriptionGetter, mockedDoguGetter)
-
-		resp, err := sut.ApplyLogLevelWithRestart(context.TODO(), &pb.LogLevelRequest{
-			DoguName: "test",
-			LogLevel: pb.LogLevel_DEBUG,
-		})
-
-		assert.True(t, resp != nil)
-		assert.Equal(t, codes.OK, status.Code(err))
-	})
-
-	t.Run("Set log level even when no current log level is found", func(t *testing.T) {
-		mockedLogProvider := newMockLogProvider(t)
-		mockedDoguConfigRepository := newMockDoguConfigRepository(t)
-		mockedDoguRestarter := newMockDoguRestarter(t)
-		mockedDescriptionGetter := newMockDoguDescriptorGetter(t)
-		mockedDoguGetter := newMockDoguGetter(t)
-
-		mockedDoguConfigRepository.EXPECT().Get(context.TODO(), mock.Anything).Return(config.CreateDoguConfig("test", config.Entries{}), nil)
-		mockedDoguConfigRepository.EXPECT().Update(context.TODO(), mock.Anything).RunAndReturn(func(_a0 context.Context, doguConfig config.DoguConfig) (config.DoguConfig, error) {
-			get, b := doguConfig.Get("logging/root")
-			require.True(t, b)
-			assert.Equal(t, LevelDebug.String(), get.String())
-
-			return doguConfig, nil
-		})
-		mockedDescriptionGetter.EXPECT().GetCurrent(mock.Anything, mock.Anything).Return(&core.Dogu{
-			Name: "test",
-			Configuration: []core.ConfigurationField{
-				{
-					Name: "logging/root",
-				},
-			},
-		}, nil)
-
-		mockedDoguGetter.EXPECT().Get(mock.Anything, mock.Anything, mock.Anything).Return(&v2.Dogu{
-			Spec: v2.DoguSpec{
-				Stopped: false,
-			},
-		}, nil)
-
-		mockedDoguRestarter.EXPECT().RestartDogu(mock.Anything, mock.Anything).Return(nil)
-
-		sut := NewLoggingService(mockedLogProvider, mockedDoguConfigRepository, mockedDoguRestarter, mockedDescriptionGetter, mockedDoguGetter)
-
-		resp, err := sut.ApplyLogLevelWithRestart(context.TODO(), &pb.LogLevelRequest{
-			DoguName: "test",
-			LogLevel: pb.LogLevel_DEBUG,
-		})
-
-		assert.True(t, resp != nil)
-		assert.Equal(t, codes.OK, status.Code(err))
-	})
-
-	t.Run("No restart when dogu is stopped", func(t *testing.T) {
-		mockedLogProvider := newMockLogProvider(t)
-		mockedDoguConfigRepository := newMockDoguConfigRepository(t)
-		mockedDoguRestarter := newMockDoguRestarter(t)
-		mockedDescriptionGetter := newMockDoguDescriptorGetter(t)
-		mockedDoguGetter := newMockDoguGetter(t)
-
-		mockedDescriptionGetter.EXPECT().GetCurrent(mock.Anything, mock.Anything).Return(&core.Dogu{
-			Name: "test",
-			Configuration: []core.ConfigurationField{
-				{
-					Name: "logging/root",
-				},
-			},
-		}, nil)
-
-		mockedDoguConfigRepository.EXPECT().Get(context.TODO(), mock.Anything).Return(config.CreateDoguConfig("test", config.Entries{}), nil)
-		mockedDoguConfigRepository.EXPECT().Update(context.TODO(), mock.Anything).RunAndReturn(func(_a0 context.Context, doguConfig config.DoguConfig) (config.DoguConfig, error) {
-			get, b := doguConfig.Get("logging/root")
-			require.True(t, b)
-			assert.Equal(t, LevelWarn.String(), get.String())
-
-			return doguConfig, nil
-		})
-
-		mockedDoguGetter.EXPECT().Get(mock.Anything, mock.Anything, mock.Anything).Return(&v2.Dogu{
-			Spec: v2.DoguSpec{
-				Stopped: true,
-			},
-		}, nil)
-
-		sut := NewLoggingService(mockedLogProvider, mockedDoguConfigRepository, mockedDoguRestarter, mockedDescriptionGetter, mockedDoguGetter)
-
-		resp, err := sut.ApplyLogLevelWithRestart(context.TODO(), &pb.LogLevelRequest{
-			DoguName: "test",
-			LogLevel: pb.LogLevel_WARN,
-		})
-
-		assert.True(t, resp != nil)
-		assert.Equal(t, codes.OK, status.Code(err))
-
-		mockedDoguRestarter.AssertNotCalled(t, "RestartDogu", mock.Anything, mock.Anything)
-	})
-
-	t.Run("No restart as log level already set", func(t *testing.T) {
-		mockedLogProvider := newMockLogProvider(t)
-		mockedDoguConfigRepository := newMockDoguConfigRepository(t)
-		mockedDoguRestarter := newMockDoguRestarter(t)
-		mockedDescriptionGetter := newMockDoguDescriptorGetter(t)
-		mockedDoguGetter := newMockDoguGetter(t)
-
-		mockedDoguConfigRepository.EXPECT().Get(context.TODO(), mock.Anything).Return(config.CreateDoguConfig("test", config.Entries{"logging/root": config.Value(LevelDebug.String())}), nil)
-
-		sut := NewLoggingService(mockedLogProvider, mockedDoguConfigRepository, mockedDoguRestarter, mockedDescriptionGetter, mockedDoguGetter)
-
-		resp, err := sut.ApplyLogLevelWithRestart(context.TODO(), &pb.LogLevelRequest{
-			DoguName: "test",
-			LogLevel: pb.LogLevel_DEBUG,
-		})
-
-		assert.True(t, resp != nil)
-		assert.Equal(t, codes.OK, status.Code(err))
-
-		mockedDoguRestarter.AssertNotCalled(t, "RestartDogu", mock.Anything, mock.Anything)
-	})
-
-	t.Run("Error updating config log level", func(t *testing.T) {
-		mockedLogProvider := newMockLogProvider(t)
-		mockedDoguConfigRepository := newMockDoguConfigRepository(t)
-		mockedDoguRestarter := newMockDoguRestarter(t)
-		mockedDescriptionGetter := newMockDoguDescriptorGetter(t)
-		mockedDoguGetter := newMockDoguGetter(t)
-
-		mockedDescriptionGetter.EXPECT().GetCurrent(mock.Anything, mock.Anything).Return(&core.Dogu{
-			Name: "test",
-			Configuration: []core.ConfigurationField{
-				{
-					Name: "logging/root",
-				},
-			},
-		}, nil)
-
-		mockedDoguConfigRepository.EXPECT().Get(context.TODO(), mock.Anything).Return(config.CreateDoguConfig("test", config.Entries{}), nil)
-		mockedDoguConfigRepository.EXPECT().Update(context.TODO(), mock.Anything).Return(config.DoguConfig{}, errors.New("testError"))
-
-		sut := NewLoggingService(mockedLogProvider, mockedDoguConfigRepository, mockedDoguRestarter, mockedDescriptionGetter, mockedDoguGetter)
-
-		resp, err := sut.ApplyLogLevelWithRestart(context.TODO(), &pb.LogLevelRequest{
-			DoguName: "test",
-			LogLevel: pb.LogLevel_DEBUG,
-		})
-
-		assert.Nil(t, resp)
-		assert.Equal(t, codes.Internal, status.Code(err))
-
-		mockedDoguGetter.AssertNotCalled(t, "Get", mock.Anything, mock.Anything, mock.Anything)
-		mockedDoguRestarter.AssertNotCalled(t, "RestartDogu", mock.Anything, mock.Anything)
-	})
-
-	t.Run("Error restarting dogu", func(t *testing.T) {
-		mockedLogProvider := newMockLogProvider(t)
-		mockedDoguConfigRepository := newMockDoguConfigRepository(t)
-		mockedDoguRestarter := newMockDoguRestarter(t)
-		mockedDescriptionGetter := newMockDoguDescriptorGetter(t)
-		mockedDoguGetter := newMockDoguGetter(t)
-
-		mockedDescriptionGetter.EXPECT().GetCurrent(mock.Anything, mock.Anything).Return(&core.Dogu{
-			Name: "test",
-			Configuration: []core.ConfigurationField{
-				{
-					Name:    "logging/root",
-					Default: "WARN",
-				},
-			},
-		}, nil)
-
-		mockedDoguConfigRepository.EXPECT().Get(context.TODO(), mock.Anything).Return(config.CreateDoguConfig("test", config.Entries{}), nil)
-		mockedDoguConfigRepository.EXPECT().Update(context.TODO(), mock.Anything).RunAndReturn(func(_a0 context.Context, doguConfig config.DoguConfig) (config.DoguConfig, error) {
-			get, b := doguConfig.Get("logging/root")
-			require.True(t, b)
-			assert.Equal(t, LevelDebug.String(), get.String())
-
-			return doguConfig, nil
-		})
-
-		mockedDoguGetter.EXPECT().Get(mock.Anything, mock.Anything, mock.Anything).Return(&v2.Dogu{
-			Spec: v2.DoguSpec{
-				Stopped: false,
-			},
-		}, nil)
-
-		mockedDoguRestarter.EXPECT().RestartDogu(mock.Anything, mock.Anything).Return(errors.New("testError"))
-
-		sut := NewLoggingService(mockedLogProvider, mockedDoguConfigRepository, mockedDoguRestarter, mockedDescriptionGetter, mockedDoguGetter)
-
-		resp, err := sut.ApplyLogLevelWithRestart(context.TODO(), &pb.LogLevelRequest{
-			DoguName: "test",
-			LogLevel: pb.LogLevel_DEBUG,
-		})
-
-		assert.Nil(t, resp)
-		assert.Equal(t, codes.Internal, status.Code(err))
-	})
-}
-
-func Test_loggingService_GetLogLevel(t *testing.T) {
-	t.Run("should return error on get config error", func(t *testing.T) {
+	t.Run("should return InvalidArgument for an unknown log level", func(t *testing.T) {
 		// given
-		mockedLogProvider := newMockLogProvider(t)
-		mockedDoguConfigRepository := newMockDoguConfigRepository(t)
-		mockedDoguRestarter := newMockDoguRestarter(t)
-		mockedDescriptionGetter := newMockDoguDescriptorGetter(t)
-		mockedDoguGetter := newMockDoguGetter(t)
-
-		mockedDoguConfigRepository.EXPECT().Get(context.TODO(), common.SimpleName("test")).Return(config.DoguConfig{}, assert.AnError)
-
-		sut := NewLoggingService(mockedLogProvider, mockedDoguConfigRepository, mockedDoguRestarter, mockedDescriptionGetter, mockedDoguGetter)
+		sut := NewLoggingService(newMockLogProvider(t), newMockDoguLogLevelSetter(t))
 
 		// when
-		_, err := sut.GetLogLevel(context.TODO(), "test")
+		resp, err := sut.ApplyLogLevelWithRestart(context.TODO(), &pb.LogLevelRequest{DoguName: "test", LogLevel: 4})
 
 		// then
-		require.Error(t, err)
-		assert.ErrorContains(t, err, "could not get current log level")
+		assert.Nil(t, resp)
+		assert.Equal(t, codes.InvalidArgument, status.Code(err))
 	})
 
-	t.Run("should return error if the current loglevel is empty and error getting default loglevel", func(t *testing.T) {
+	t.Run("should return InvalidArgument for an empty dogu name", func(t *testing.T) {
 		// given
-		mockedLogProvider := newMockLogProvider(t)
-		mockedDoguConfigRepository := newMockDoguConfigRepository(t)
-		mockedDoguRestarter := newMockDoguRestarter(t)
-		mockedDescriptionGetter := newMockDoguDescriptorGetter(t)
-		mockedDoguGetter := newMockDoguGetter(t)
-
-		mockedDoguConfigRepository.EXPECT().Get(context.TODO(), common.SimpleName("test")).Return(config.DoguConfig{}, nil)
-		mockedDescriptionGetter.EXPECT().GetCurrent(context.TODO(), "test").Return(nil, assert.AnError)
-
-		sut := NewLoggingService(mockedLogProvider, mockedDoguConfigRepository, mockedDoguRestarter, mockedDescriptionGetter, mockedDoguGetter)
+		sut := NewLoggingService(newMockLogProvider(t), newMockDoguLogLevelSetter(t))
 
 		// when
-		_, err := sut.GetLogLevel(context.TODO(), "test")
+		resp, err := sut.ApplyLogLevelWithRestart(context.TODO(), &pb.LogLevelRequest{DoguName: " ", LogLevel: pb.LogLevel_DEBUG})
 
 		// then
-		require.Error(t, err)
-		assert.ErrorContains(t, err, "could not get default log level from dogu description")
-		assert.ErrorIs(t, err, assert.AnError)
+		assert.Nil(t, resp)
+		assert.Equal(t, codes.InvalidArgument, status.Code(err))
+	})
+
+	t.Run("should return FailedPrecondition if the dogu does not support setting the log level", func(t *testing.T) {
+		// given
+		setterMock := newMockDoguLogLevelSetter(t)
+		notSupportedErr := fmt.Errorf("%w: V3 dogu test does not support the configurable key mainLogLevel", doguinteraction.ErrLogLevelNotSupported)
+		setterMock.EXPECT().SetLogLevel(context.TODO(), "test", doguinteraction.LevelDebug).Return(notSupportedErr)
+		sut := NewLoggingService(newMockLogProvider(t), setterMock)
+
+		// when
+		resp, err := sut.ApplyLogLevelWithRestart(context.TODO(), &pb.LogLevelRequest{DoguName: "test", LogLevel: pb.LogLevel_DEBUG})
+
+		// then
+		assert.Nil(t, resp)
+		assert.Equal(t, codes.FailedPrecondition, status.Code(err))
+		assert.ErrorContains(t, err, "does not support the configurable key mainLogLevel")
+	})
+
+	t.Run("should return Internal if the log level cannot be set", func(t *testing.T) {
+		// given
+		setterMock := newMockDoguLogLevelSetter(t)
+		setterMock.EXPECT().SetLogLevel(context.TODO(), "test", doguinteraction.LevelDebug).Return(assert.AnError)
+		sut := NewLoggingService(newMockLogProvider(t), setterMock)
+
+		// when
+		resp, err := sut.ApplyLogLevelWithRestart(context.TODO(), &pb.LogLevelRequest{DoguName: "test", LogLevel: pb.LogLevel_DEBUG})
+
+		// then
+		assert.Nil(t, resp)
+		assert.Equal(t, codes.Internal, status.Code(err))
+		assert.ErrorContains(t, err, assert.AnError.Error())
 	})
 }

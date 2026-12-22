@@ -5,7 +5,8 @@ import (
 	"github.com/cloudogu/k8s-ces-control/packages/doguAdministration"
 	componentClientV1 "github.com/cloudogu/k8s-component-lib/client"
 	debugClientV1 "github.com/cloudogu/k8s-debug-mode-cr-lib/pkg/client/v1"
-	ecoSystemV2 "github.com/cloudogu/k8s-dogu-lib/v2/client"
+	doguV2Client "github.com/cloudogu/k8s-dogu-lib/v3/client/typed/api/v2"
+	doguV3beta1Client "github.com/cloudogu/k8s-dogu-lib/v3/client/typed/api/v3beta1"
 	supClientV1 "github.com/cloudogu/k8s-support-archive-lib/client/v1"
 	"k8s.io/client-go/kubernetes"
 	appsV1 "k8s.io/client-go/kubernetes/typed/apps/v1"
@@ -40,7 +41,8 @@ type batchV1Interface interface {
 //nolint:unused
 //goland:noinspection GoUnusedType
 type clusterClient interface {
-	ecoSystemV2.EcoSystemV2Interface
+	doguV3beta1Client.DogusGetter
+	doguV2Client.DoguRestartsGetter
 	doguAdministration.BlueprintLister
 	kubernetes.Interface
 	supClientV1.SupportArchiveV1Interface

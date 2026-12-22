@@ -4,7 +4,7 @@ import (
 	"context"
 
 	pbHealth "github.com/cloudogu/ces-control-api/generated/health"
-	v2 "github.com/cloudogu/k8s-dogu-lib/v2/api/v2"
+	"github.com/cloudogu/k8s-dogu-lib/v3/api/v3beta1"
 	"github.com/hashicorp/go-multierror"
 	"github.com/sirupsen/logrus"
 	"google.golang.org/grpc/codes"
@@ -95,7 +95,7 @@ func (s *server) getDoguHealthResponse(ctx context.Context, doguName string) (*p
 		return errResponse, err
 	}
 
-	isHealthy := dogu.Status.Health == v2.AvailableHealthStatus
+	isHealthy := dogu.Status.GetHealthStatus() == v3beta1.AvailableHealthStatus
 	response := &pbHealth.DoguHealthResponse{
 		FullName:    doguName,
 		ShortName:   doguName,

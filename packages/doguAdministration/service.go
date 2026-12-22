@@ -8,8 +8,7 @@ import (
 
 	pb "github.com/cloudogu/ces-control-api/generated/doguAdministration"
 	"github.com/cloudogu/ces-control-api/generated/types"
-	"github.com/cloudogu/cesapp-lib/core"
-	"github.com/cloudogu/k8s-ces-control/packages/logging"
+	"github.com/cloudogu/k8s-ces-control/packages/doguinteraction"
 	"github.com/sirupsen/logrus"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -18,26 +17,22 @@ import (
 
 const responseMessageMissingDoguName = "dogu name is empty"
 
-type logService interface {
-	GetLogLevel(context.Context, string) (logging.LogLevel, error)
-}
-
 // NewDoguAdministrationServer returns a new administration server instance to start/stop.. etc. Dogus.
-func NewDoguAdministrationServer(blueprintLister BlueprintLister, doguDescriptorGetter doguDescriptorGetter, doguInterActor doguInterActor, logService logService) *server {
+func NewDoguAdministrationServer(blueprintLister BlueprintLister, installedDoguLister installedDoguLister, doguLifecycle doguLifecycle, doguLogLevelGetter doguLogLevelGetter) *server {
 	return &server{
-		blueprintLister:      blueprintLister,
-		doguDescriptorGetter: doguDescriptorGetter,
-		doguInterActor:       doguInterActor,
-		loggingService:       logService,
+		blueprintLister:     blueprintLister,
+		installedDoguLister: installedDoguLister,
+		doguLifecycle:       doguLifecycle,
+		doguLogLevelGetter:  doguLogLevelGetter,
 	}
 }
 
 type server struct {
-	doguDescriptorGetter doguDescriptorGetter
 	pb.UnimplementedDoguAdministrationServer
-	blueprintLister BlueprintLister
-	doguInterActor  doguInterActor
-	loggingService  logService
+	blueprintLister     BlueprintLister
+	installedDoguLister installedDoguLister
+	doguLifecycle       doguLifecycle
+	doguLogLevelGetter  doguLogLevelGetter
 }
 
 // StartDogu starts the specified dogu
@@ -47,7 +42,7 @@ func (s *server) StartDogu(ctx context.Context, request *pb.DoguAdministrationRe
 		return nil, status.Errorf(codes.InvalidArgument, responseMessageMissingDoguName)
 	}
 
-	err := s.doguInterActor.StartDogu(ctx, doguName)
+	err := s.doguLifecycle.StartDogu(ctx, doguName)
 	if err != nil {
 		return &types.BasicResponse{}, getGRPCInternalDoguActionError("start", err)
 	}
@@ -62,7 +57,7 @@ func (s *server) StopDogu(ctx context.Context, request *pb.DoguAdministrationReq
 		return nil, status.Errorf(codes.InvalidArgument, responseMessageMissingDoguName)
 	}
 
-	err := s.doguInterActor.StopDogu(ctx, doguName)
+	err := s.doguLifecycle.StopDogu(ctx, doguName)
 	if err != nil {
 		return &types.BasicResponse{}, getGRPCInternalDoguActionError("stop", err)
 	}
@@ -77,7 +72,7 @@ func (s *server) RestartDogu(ctx context.Context, request *pb.DoguAdministration
 		return nil, status.Errorf(codes.InvalidArgument, responseMessageMissingDoguName)
 	}
 
-	err := s.doguInterActor.RestartDogu(ctx, doguName)
+	err := s.doguLifecycle.RestartDogu(ctx, doguName)
 	if err != nil {
 		return &types.BasicResponse{}, getGRPCInternalDoguActionError("restart", err)
 	}
@@ -91,28 +86,27 @@ func getGRPCInternalDoguActionError(verb string, err error) error {
 
 // GetDoguList returns the list of dogus to administrate (all)
 func (s *server) GetDoguList(ctx context.Context, _ *pb.DoguListRequest) (*pb.DoguListResponse, error) {
-	doguJsonList, err := s.doguDescriptorGetter.GetCurrentOfAll(ctx)
+	dogus, err := s.installedDoguLister.List(ctx)
 	if err != nil {
-		err = fmt.Errorf("failed to get dogu registry: %w", err)
+		err = fmt.Errorf("failed to list installed dogus: %w", err)
 		logrus.Error(err)
 		return nil, err
 	}
 
-	return s.createDoguListResponse(ctx, doguJsonList), nil
+	return s.createDoguListResponse(ctx, dogus), nil
 }
 
-func (s *server) createDoguListResponse(ctx context.Context, dogus []*core.Dogu) *pb.DoguListResponse {
+func (s *server) createDoguListResponse(ctx context.Context, dogus []doguinteraction.Dogu) *pb.DoguListResponse {
 	var result []*pb.Dogu
 
 	for _, dogu := range dogus {
-
-		logLevel, err := s.loggingService.GetLogLevel(ctx, dogu.GetSimpleName())
+		logLevel, err := s.doguLogLevelGetter.GetLogLevel(ctx, dogu.Name)
 		if err != nil {
 			logrus.Warn(err)
 		}
 
 		result = append(result, &pb.Dogu{
-			Name:        dogu.GetSimpleName(),
+			Name:        dogu.Name,
 			DisplayName: dogu.DisplayName,
 			Version:     dogu.Version,
 			Description: dogu.Description,
