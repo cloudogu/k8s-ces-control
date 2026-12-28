@@ -27,6 +27,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - [#119] Unused bulk actions for all dogus (stop/start all, set log level for all) and the dogu log level backup/restore
 - [#119] RBAC rules only needed by the removed code (configmap create/delete, dogu watch)
 
+### Security
+- [#122] Update Go to 1.27.5 to fix CVE-2026-111943
+
 ## [v1.13.0] - 2026-09-21
 ### Added
  - [#114] Add Category as part of the Dogu-Response
