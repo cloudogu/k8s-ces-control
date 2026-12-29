@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - [#117] Restores can be limited to a selection of units
 - [#117] `LastSuccessful` returns the newest succeeded full or legacy backup, `NotFound` if there is none
 - [#119] Support for V3 Dogus in the dogu administration (list, start/stop/restart, Log Level via `mainLogLevel`)
+- [#124] The dogu list returns the installed app version of V3 Dogus; it is empty for V2 Dogus
 
 ### Changed
 - [#117] Backup `status` and restore `success` are derived from conditions and unit states instead of `status.status`

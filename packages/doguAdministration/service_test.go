@@ -99,7 +99,7 @@ func Test_server_GetDoguList(t *testing.T) {
 		// given
 		listerMock := newMockInstalledDoguLister(t)
 		listerMock.EXPECT().List(testCtx).Return([]doguinteraction.Dogu{
-			{Name: "grafana", DisplayName: "Grafana", Version: "12.1.0", Description: "Dashboards", Tags: []string{"monitoring", "warp"}, Category: "Monitoring", DoguApiVersion: doguinteraction.DoguApiVersionV3, HasMetadata: true},
+			{Name: "grafana", DisplayName: "Grafana", Version: "1.4.0", AppVersion: "12.1.0", Description: "Dashboards", Tags: []string{"monitoring", "warp"}, Category: "Monitoring", DoguApiVersion: doguinteraction.DoguApiVersionV3, HasMetadata: true},
 		}, nil)
 		logLevelGetterMock := newMockDoguLogLevelGetter(t)
 		logLevelGetterMock.EXPECT().GetLogLevel(testCtx, "grafana").Return(doguinteraction.LevelUnknown, nil)
@@ -112,7 +112,7 @@ func Test_server_GetDoguList(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, &doguAdministration.DoguListResponse{
 			Dogus: []*doguAdministration.Dogu{
-				{Name: "grafana", DisplayName: "Grafana", Version: "12.1.0", Description: "Dashboards", Tags: []string{"monitoring", "warp"}, LogLevel: "UNKNOWN", Category: "Monitoring"},
+				{Name: "grafana", DisplayName: "Grafana", Version: "1.4.0", AppVersion: "12.1.0", Description: "Dashboards", Tags: []string{"monitoring", "warp"}, LogLevel: "UNKNOWN", Category: "Monitoring"},
 			},
 		}, actual)
 	})

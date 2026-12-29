@@ -16,7 +16,7 @@ import (
 const grafanaDescriptor = `{
 	"DoguNamespace": "official",
 	"Name": "grafana",
-	"Version": "12.1.0",
+	"Version": "1.4.0",
 	"DisplayName": "Grafana",
 	"Description": "Dashboards",
 	"Categories": ["Monitoring", "Administration Apps"],
@@ -30,11 +30,11 @@ func v2DoguCR(name string) v3beta1.Dogu {
 	}
 }
 
-func v3DoguCR(name, specVersion, installedVersion, descriptor string) v3beta1.Dogu {
+func v3DoguCR(name, specVersion, installedVersion, appVersion, descriptor string) v3beta1.Dogu {
 	return v3beta1.Dogu{
 		ObjectMeta: metav1.ObjectMeta{Name: name},
 		Spec:       v3beta1.DoguSpec{Name: name, DoguNamespace: "official", Version: specVersion, DoguApiVersion: v3beta1.DoguApiVersionV3},
-		Status:     v3beta1.DoguStatus{InstalledVersion: installedVersion, Descriptor: descriptor},
+		Status:     v3beta1.DoguStatus{InstalledVersion: installedVersion, AppVersion: appVersion, Descriptor: descriptor},
 	}
 }
 
@@ -44,7 +44,7 @@ func TestInteractor_List(t *testing.T) {
 		doguClientMock := newMockDoguClient(t)
 		doguClientMock.EXPECT().List(testCtx, metav1.ListOptions{}).Return(&v3beta1.DoguList{Items: []v3beta1.Dogu{
 			v2DoguCR("redmine"),
-			v3DoguCR("grafana", "12.0.0", "12.1.0", grafanaDescriptor),
+			v3DoguCR("grafana", "1.3.0", "1.4.0", "12.1.0", grafanaDescriptor),
 		}}, nil)
 		registryMock := newMockLocalDoguRegistry(t)
 		registryMock.EXPECT().GetCurrent(testCtx, "redmine").Return(&core.Dogu{
@@ -59,7 +59,7 @@ func TestInteractor_List(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, []Dogu{
 			{Name: "redmine", DisplayName: "Redmine", Version: "5.1.3-1", Description: "Project management", Tags: []string{"warp"}, Category: "Development Apps", DoguApiVersion: DoguApiVersionV2, HasMetadata: true},
-			{Name: "grafana", DisplayName: "Grafana", Version: "12.1.0", Description: "Dashboards", Tags: []string{"monitoring", "warp"}, Category: "Monitoring", DoguApiVersion: DoguApiVersionV3, HasMetadata: true},
+			{Name: "grafana", DisplayName: "Grafana", Version: "1.4.0", AppVersion: "12.1.0", Description: "Dashboards", Tags: []string{"monitoring", "warp"}, Category: "Monitoring", DoguApiVersion: DoguApiVersionV3, HasMetadata: true},
 		}, dogus)
 	})
 
@@ -139,7 +139,7 @@ func TestInteractor_List(t *testing.T) {
 			// given
 			doguClientMock := newMockDoguClient(t)
 			doguClientMock.EXPECT().List(testCtx, metav1.ListOptions{}).Return(&v3beta1.DoguList{Items: []v3beta1.Dogu{
-				v3DoguCR("grafana", "12.0.0", "12.1.0", tc.descriptor),
+				v3DoguCR("grafana", "1.3.0", "1.4.0", "12.1.0", tc.descriptor),
 			}}, nil)
 			sut := &Interactor{doguClient: doguClientMock}
 
@@ -149,16 +149,34 @@ func TestInteractor_List(t *testing.T) {
 			// then
 			require.NoError(t, err)
 			assert.Equal(t, []Dogu{
-				{Name: "grafana", DisplayName: "grafana", Version: "12.1.0", Tags: []string{"warp"}, DoguApiVersion: DoguApiVersionV3},
+				{Name: "grafana", DisplayName: "grafana", Version: "1.4.0", AppVersion: "12.1.0", Tags: []string{"warp"}, DoguApiVersion: DoguApiVersionV3},
 			}, dogus)
 		})
 	}
+
+	t.Run("should list a V3 dogu without app version with an empty app version", func(t *testing.T) {
+		// given
+		doguClientMock := newMockDoguClient(t)
+		doguClientMock.EXPECT().List(testCtx, metav1.ListOptions{}).Return(&v3beta1.DoguList{Items: []v3beta1.Dogu{
+			v3DoguCR("grafana", "1.3.0", "1.4.0", "", grafanaDescriptor),
+		}}, nil)
+		sut := &Interactor{doguClient: doguClientMock}
+
+		// when
+		dogus, err := sut.List(testCtx)
+
+		// then
+		require.NoError(t, err)
+		assert.Equal(t, []Dogu{
+			{Name: "grafana", DisplayName: "Grafana", Version: "1.4.0", AppVersion: "", Description: "Dashboards", Tags: []string{"monitoring", "warp"}, Category: "Monitoring", DoguApiVersion: DoguApiVersionV3, HasMetadata: true},
+		}, dogus)
+	})
 
 	t.Run("should not duplicate tag warp of a V3 dogu", func(t *testing.T) {
 		// given
 		doguClientMock := newMockDoguClient(t)
 		doguClientMock.EXPECT().List(testCtx, metav1.ListOptions{}).Return(&v3beta1.DoguList{Items: []v3beta1.Dogu{
-			v3DoguCR("grafana", "12.0.0", "12.1.0", `{"Name": "grafana", "DisplayName": "Grafana", "Tags": ["warp", "monitoring"]}`),
+			v3DoguCR("grafana", "1.3.0", "1.4.0", "12.1.0", `{"Name": "grafana", "DisplayName": "Grafana", "Tags": ["warp", "monitoring"]}`),
 		}}, nil)
 		sut := &Interactor{doguClient: doguClientMock}
 
@@ -175,7 +193,7 @@ func TestInteractor_List(t *testing.T) {
 		// given
 		doguClientMock := newMockDoguClient(t)
 		doguClientMock.EXPECT().List(testCtx, metav1.ListOptions{}).Return(&v3beta1.DoguList{Items: []v3beta1.Dogu{
-			v3DoguCR("grafana", "12.0.0", "", `{"Name": "grafana", "DisplayName": "Grafana", "Categories": []}`),
+			v3DoguCR("grafana", "1.3.0", "", "", `{"Name": "grafana", "DisplayName": "Grafana", "Categories": []}`),
 		}}, nil)
 		sut := &Interactor{doguClient: doguClientMock}
 
@@ -185,7 +203,7 @@ func TestInteractor_List(t *testing.T) {
 		// then
 		require.NoError(t, err)
 		assert.Equal(t, []Dogu{
-			{Name: "grafana", DisplayName: "Grafana", Version: "12.0.0", Tags: []string{"warp"}, DoguApiVersion: DoguApiVersionV3, HasMetadata: true},
+			{Name: "grafana", DisplayName: "Grafana", Version: "1.3.0", Tags: []string{"warp"}, DoguApiVersion: DoguApiVersionV3, HasMetadata: true},
 		}, dogus)
 	})
 
@@ -193,7 +211,7 @@ func TestInteractor_List(t *testing.T) {
 		// given
 		doguClientMock := newMockDoguClient(t)
 		doguClientMock.EXPECT().List(testCtx, metav1.ListOptions{}).Return(&v3beta1.DoguList{Items: []v3beta1.Dogu{
-			v3DoguCR("nexus", "1.0.0", "1.0.0", `{"Name": "nexus", "DisplayName": "", "Description": "Repository Manager", "Categories": ["Development Apps"]}`),
+			v3DoguCR("nexus", "1.0.0", "1.0.0", "3.70.1", `{"Name": "nexus", "DisplayName": "", "Description": "Repository Manager", "Categories": ["Development Apps"]}`),
 		}}, nil)
 		sut := &Interactor{doguClient: doguClientMock}
 
@@ -203,7 +221,7 @@ func TestInteractor_List(t *testing.T) {
 		// then
 		require.NoError(t, err)
 		assert.Equal(t, []Dogu{
-			{Name: "nexus", DisplayName: "nexus", Description: "Repository Manager", Version: "1.0.0", Tags: []string{"warp"}, Category: "Development Apps", DoguApiVersion: DoguApiVersionV3, HasMetadata: true},
+			{Name: "nexus", DisplayName: "nexus", Description: "Repository Manager", Version: "1.0.0", AppVersion: "3.70.1", Tags: []string{"warp"}, Category: "Development Apps", DoguApiVersion: DoguApiVersionV3, HasMetadata: true},
 		}, dogus)
 	})
 

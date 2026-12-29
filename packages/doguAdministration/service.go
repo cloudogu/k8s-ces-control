@@ -109,6 +109,7 @@ func (s *server) createDoguListResponse(ctx context.Context, dogus []doguinterac
 			Name:        dogu.Name,
 			DisplayName: dogu.DisplayName,
 			Version:     dogu.Version,
+			AppVersion:  dogu.AppVersion,
 			Description: dogu.Description,
 			Tags:        dogu.Tags,
 			LogLevel:    logLevel.String(),
