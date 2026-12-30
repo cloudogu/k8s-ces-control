@@ -26,10 +26,13 @@ const (
 // Dogu describes an installed dogu independent of its Dogu API Version.
 type Dogu struct {
 	// Name is the simple name of the dogu, e.g. "redmine".
-	Name           string
-	DisplayName    string
-	Description    string
-	Version        string
+	Name        string
+	DisplayName string
+	Description string
+	// Version is the dogu version. For V3 dogus it is the version of the dogu chart.
+	Version string
+	// AppVersion is the version of the application inside a V3 dogu. It is empty for v2 dogus and for V3 dogus whose app version is unknown.
+	AppVersion     string
 	Tags           []string
 	Category       string
 	DoguApiVersion DoguApiVersion
@@ -93,6 +96,7 @@ func v3Dogu(doguCR *v3beta1.Dogu) Dogu {
 		Name:           doguCR.Spec.Name,
 		DisplayName:    doguCR.Spec.Name,
 		Version:        doguCR.Status.InstalledVersion,
+		AppVersion:     doguCR.Status.AppVersion,
 		DoguApiVersion: DoguApiVersionV3,
 	}
 	if dogu.Version == "" {
